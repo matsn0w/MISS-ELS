@@ -105,6 +105,13 @@
               :class="getLightColorClasses(light.color)"
             />
             {{ lightLabel(light) }}
+            <span
+              v-if="!lightableIsNotInUseAsStatic(light.id)"
+              class="text-[10px] font-semibold uppercase text-gray-400"
+              title="A static: after this stage it goes back to the player's own setting"
+            >
+              S
+            </span>
           </div>
         </div>
 

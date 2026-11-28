@@ -6,7 +6,7 @@ import type { Color } from "~/types/lights";
  */
 export const fieldClasses = (surface: "card" | "page" = "card") =>
   [
-    "block w-full rounded-sm border-2 px-2 py-1 text-gray-700 focus:border-blue-500 focus:bg-white focus:outline-hidden focus:ring-0 dark:text-white dark:focus:border-blue-500 dark:focus:bg-gray-950",
+    "block w-full rounded-sm border-2 px-2 py-1 text-gray-700 focus:border-blue-500 focus:bg-white focus:outline-hidden focus:ring-0 dark:text-white dark:focus:border-blue-500 dark:focus:bg-gray-950 disabled:cursor-not-allowed disabled:opacity-50",
     surface === "card"
       ? "border-gray-100 bg-gray-100 dark:border-gray-900 dark:bg-gray-900"
       : "border-gray-200 bg-gray-200 dark:border-gray-800 dark:bg-gray-800",

@@ -40,31 +40,28 @@ export const generateStoreAttributesFromExistingVCF = (data: string) => {
   vcf.configuration.author = root.getAttribute("Author");
   vcf.configuration.version = root.getAttribute("Version");
 
-  const extraId = (node: Element) =>
-    parseInt(
-      node.nodeName.match(/(\d+)$/)?.[1] ?? "",
-      10,
-    ) as numericalLightableId;
-  const miscId = (node: Element) =>
-    (
-      node.nodeName.match(/([A-Z])$/i)?.[1] ?? ""
-    ).toLowerCase() as letterLightableId;
-
   // EOVERRIDE section
   const lights = Array.from(
     parsedVCF.querySelector("EOVERRIDE")?.children ?? [],
   );
 
   lights.forEach((light) => {
-    const isExtra = light.nodeName.startsWith("Extra");
-    if (!isExtra && !light.nodeName.startsWith("Misc")) return;
+    const id = lightId(light.nodeName);
+    if (!id) return;
+
+    const allowEnv = light.getAttribute("AllowEnvLight") === "true";
 
     vcf.configuration.lightables.push({
-      id: isExtra ? extraId(light) : miscId(light),
-      type: isExtra ? "extra" : "misc",
-      enabled: true,
-      allowEnv: light.getAttribute("AllowEnvLight") === "true",
-      color: (light.getAttribute("Color") as Color) ?? null,
+      ...id,
+      // like the resource: ELS controls a light unless explicitly turned off
+      enabled: light.getAttribute("IsElsControlled") !== "false",
+      allowEnv,
+      color:
+        (light.getAttribute("Color")?.toLowerCase() as Color | undefined) ??
+        null,
+      offsetX: parseOffset(light.getAttribute("OffsetX")),
+      offsetY: parseOffset(light.getAttribute("OffsetY")),
+      offsetZ: parseOffset(light.getAttribute("OffsetZ")),
     });
   });
 
@@ -77,12 +74,11 @@ export const generateStoreAttributesFromExistingVCF = (data: string) => {
   const statics = Array.from(parsedVCF.querySelector("STATIC")?.children ?? []);
 
   statics.forEach((s) => {
-    const isExtra = s.nodeName.startsWith("Extra");
-    if (!isExtra && !s.nodeName.startsWith("Misc")) return;
+    const id = lightId(s.nodeName);
+    if (!id) return;
 
     vcf.configuration.statics.push({
-      id: isExtra ? extraId(s) : miscId(s),
-      type: isExtra ? "extra" : "misc",
+      ...id,
       name: s.getAttribute("Name") ?? s.nodeName,
     });
   });
@@ -92,17 +88,15 @@ export const generateStoreAttributesFromExistingVCF = (data: string) => {
   const sounds = soundsObject?.querySelectorAll("*");
 
   sounds?.forEach((sound) => {
-    const isNineMode = sound.nodeName === "NineMode";
+    // Nine mode was removed in MISS-ELS 3 (#175)
+    if (sound.nodeName === "NineMode") return;
 
     const fields: Partial<soundType> = {
       name: sound.nodeName,
       allowUse: sound.getAttribute("AllowUse") === "true",
+      audioString: sound.getAttribute("AudioString"),
+      soundSet: sound.getAttribute("SoundSet"),
     };
-
-    if (!isNineMode) {
-      fields.audioString = sound.getAttribute("AudioString");
-      fields.soundSet = sound.getAttribute("SoundSet");
-    }
 
     if (sound.nodeName === "MainHorn") {
       fields.interruptSiren = sound.getAttribute("InterruptSiren") === "true";
@@ -167,10 +161,15 @@ export const generateStoreAttributesFromExistingVCF = (data: string) => {
       );
     }
   } else {
-    const patterns = parsedVCF.querySelector("PATTERN");
+    // the resource matches these names case-insensitively (<Primary> works)
+    const patterns = Array.from(
+      parsedVCF.querySelector("PATTERN")?.children ?? [],
+    );
 
     LEGACY_PATTERNS.forEach((legacyPattern) => {
-      const el = patterns?.querySelector(legacyPattern.element);
+      const el = patterns.find(
+        (child) => child.nodeName.toUpperCase() === legacyPattern.element,
+      );
 
       vcf.configuration.stages.push(
         newStage(nextId, legacyPattern.name, {
@@ -204,7 +203,9 @@ const parseLights = (el: Element) => ({
 
 const parseFlashes = (el: Element, nextId: () => number) =>
   Array.from(el.children)
-    .filter((child) => child.nodeName === "Flash")
+    // like the resource: any tag starting with "Flash", so the numbered
+    // <Flash01>, <Flash02> ... of older VCFs work too
+    .filter((child) => child.nodeName.toUpperCase().startsWith("FLASH"))
     .map((flash) => {
       const duration = parseInt(flash.getAttribute("Duration") ?? "", 10);
 
@@ -214,3 +215,34 @@ const parseFlashes = (el: Element, nextId: () => number) =>
         ...parseLights(flash),
       };
     });
+
+/**
+ * Reads a light element name the way the resource does (`[Ee]xtra(%d+)`,
+ * `[Mm]isc(%a)`): Extra01, Extra1, extra01, MiscA and misca all work.
+ */
+const lightId = (
+  name: string,
+):
+  | { type: "extra"; id: numericalLightableId }
+  | { type: "misc"; id: letterLightableId }
+  | null => {
+  const extra = name.match(/^[Ee]xtra(\d+)$/);
+  if (extra) {
+    return {
+      type: "extra",
+      id: parseInt(extra[1]!, 10) as numericalLightableId,
+    };
+  }
+
+  const misc = name.match(/^[Mm]isc([A-Za-z])$/);
+  if (misc) {
+    return { type: "misc", id: misc[1]!.toLowerCase() as letterLightableId };
+  }
+
+  return null;
+};
+
+const parseOffset = (value: string | null) => {
+  const number = parseFloat(value ?? "");
+  return Number.isNaN(number) ? 0 : number;
+};

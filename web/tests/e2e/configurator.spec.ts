@@ -94,7 +94,7 @@ test.describe("sounds", () => {
 });
 
 test.describe("statics", () => {
-  test("a static lightable is badged and left out of stages", async ({
+  test("a static lightable is badged and can be used in stages", async ({
     page,
   }) => {
     await addExtra(page);
@@ -106,14 +106,22 @@ test.describe("statics", () => {
 
     await expect(lightableRow(page, 0).getByText("static")).toBeVisible();
     await addFlash(page);
+    // statics flash in stages too (MISS-ELS 3), marked with an S
+    await stagePattern(page, 1).getByLabel("extra 1 in flash 1").click();
+    await stage(page, 1)
+      .getByRole("button", { name: "Keep extra 1 on for stage 1" })
+      .click();
     await expect(
-      stagePattern(page, 1).getByLabel("extra 1 in flash 1"),
-    ).toHaveCount(0);
-    await expect(
-      stagePattern(page, 1).getByLabel("extra 2 in flash 1"),
+      stagePattern(page, 1).getByTitle(/A static: after this stage/),
     ).toBeVisible();
 
-    expect(await readXml(page)).toContain('<Extra1 Name="Takedown" />');
+    const xml = await readXml(page);
+    // padded like EOVERRIDE, since MISS-ELS 2 only reads ExtraXX statics
+    expect(xml).toContain('<Extra01 Name="Takedown" />');
+    expect(stageXml(xml, 1)).toMatch(/<Stage Number="1"[^>]* Extras="1">/);
+
+    await page.getByRole("button", { name: /warnings?$/ }).click();
+    await expect(page.getByText(/no longer lightables/)).toHaveCount(0);
   });
 });
 
@@ -327,11 +335,14 @@ test.describe("warnings", () => {
 
     await page.getByRole("button", { name: /warnings?$/ }).click();
     await expect(
-      page.getByText("Stage 1 (Primary) flash 1 uses extra 1, which no longer"),
+      page.getByText(
+        "Stage 1 (Primary) flash 1 uses extra 1, which are no longer lightables.",
+      ),
     ).toBeVisible();
   });
 
   test("shows no warnings for a complete VCF", async ({ page }) => {
+    await page.getByLabel("Vehicle model").fill("police3");
     await page.getByLabel("Description").fill("police-car");
     await addExtra(page);
     await addFlash(page);
@@ -412,7 +423,9 @@ const uploadVcf = (page: import("@playwright/test").Page, xml: string) =>
   });
 
 test.describe("export and import", () => {
-  test("downloads the VCF named after its description", async ({ page }) => {
+  test("downloads the VCF named after the vehicle model", async ({ page }) => {
+    // the resource reads the vehicle model from the file name
+    await page.getByLabel("Vehicle model").fill("police3");
     await page.getByLabel("Description").fill("police-car");
     await addExtra(page);
 
@@ -421,7 +434,7 @@ test.describe("export and import", () => {
       page.getByRole("button", { name: "Generate VCF" }).click(),
     ]);
 
-    expect(download.suggestedFilename()).toBe("police-car.xml");
+    expect(download.suggestedFilename()).toBe("police3.xml");
     const xml = await readFile(await download.path(), "utf8");
     expect(xml).toContain('<vcfroot Description="police-car"');
     expect(xml).toContain("<Extra01 />");
@@ -692,5 +705,206 @@ test.describe("saved configurations", () => {
     expect(flashDurations(xml, 1)).toEqual([150]);
     expect(flashDurations(xml, 2)).toEqual([250]);
     expect(stageXml(xml, 2)).toContain('EnableWarningBeep="true"');
+  });
+});
+
+test.describe("vehicle model", () => {
+  test("warns without a model and for names that can't be spawn names", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: /warnings?$/ }).click();
+    await expect(
+      page.getByText(/No vehicle model: the file is saved as myVCF.xml/),
+    ).toBeVisible();
+    await page.getByRole("button", { name: /warnings?$/ }).click();
+
+    await page.getByLabel("Vehicle model").fill("police car");
+    await page.getByRole("button", { name: /warnings?$/ }).click();
+    await expect(
+      page.getByText(/"police car" doesn't look like a spawn name/),
+    ).toBeVisible();
+  });
+
+  test("an imported file's name becomes the model", async ({ page }) => {
+    await page.locator("input[type=file]").setInputFiles({
+      name: "sheriff2.xml",
+      mimeType: "application/xml",
+      buffer: Buffer.from(legacyVcf),
+    });
+
+    await expect(page.getByLabel("Vehicle model")).toHaveValue("sheriff2");
+  });
+});
+
+test.describe("compatibility with the resource", () => {
+  const exampleVcf = () =>
+    readFile(
+      new URL("../../../resource/xmlFiles/Example.xml", import.meta.url),
+      "utf8",
+    );
+
+  test("the shipped Example.xml imports and exports without losing settings", async ({
+    page,
+  }) => {
+    await uploadVcf(page, await exampleVcf());
+
+    const xml = await readXml(page);
+    // env light offsets are kept
+    expect(xml).toContain(
+      '<Extra09 AllowEnvLight="true" Color="red" OffsetX="0.4" OffsetY="-0.8" OffsetZ="0.4" />',
+    );
+    // Nine mode was removed in v3 (#175)
+    expect(xml).not.toContain("NineMode");
+    // MiscK is a static and still flashes in stage 3
+    expect(stageXml(xml, 3)).toContain('Miscs="k"');
+    expect(xml).toContain('<MiscK Name="Cup of coffee" />');
+
+    // statics in stages are fine, so no warnings about them
+    await page.getByRole("button", { name: /warnings?$/ }).click();
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ hasText: /static|no longer lightables/i }),
+    ).toHaveCount(0);
+  });
+
+  test("reads names the way the resource does", async ({ page }) => {
+    await uploadVcf(
+      page,
+      `<vcfroot Description="cases" Version="2.0.0">
+        <EOVERRIDE><extra01 /><Extra2 IsElsControlled="false" /><misca /></EOVERRIDE>
+        <STATIC />
+        <SOUNDS />
+        <PATTERN>
+          <Primary IsEmergency="true">
+            <Flash01 Duration="150" Extras="1" />
+            <Flash02 Duration="250" Miscs="a" />
+          </Primary>
+          <rearreds><flash Duration="300" Extras="1" /></rearreds>
+        </PATTERN>
+      </vcfroot>`,
+    );
+
+    const xml = await readXml(page);
+    expect(xml).toContain("<Extra01 />");
+    expect(xml).toContain('<Extra02 IsElsControlled="false" />');
+    expect(xml).toContain("<MiscA />");
+    // numbered <FlashXX> tags and lower case pattern names are read too
+    expect(flashDurations(xml, 1)).toEqual([150, 250]);
+    expect(flashDurations(xml, 2)).toEqual([300]);
+  });
+
+  test("an invalid Version doesn't break the page", async ({ page }) => {
+    await uploadVcf(
+      page,
+      `<vcfroot Description="no version" Version="">
+        <EOVERRIDE><Extra01 /></EOVERRIDE><STATIC /><SOUNDS />
+        <STAGES><Stage Number="1"><Pattern><Flash Duration="100" Extras="1" /></Pattern></Stage></STAGES>
+      </vcfroot>`,
+    );
+
+    await expect(page.getByLabel("Description")).toHaveValue("no version");
+    await expect(
+      page.getByText(/generated with an older version/),
+    ).toBeVisible();
+  });
+
+  test("env light offsets and ELS control can be edited in advanced mode", async ({
+    page,
+  }) => {
+    await addExtra(page);
+    await setLightColor(page, 0, "red");
+    await page.getByLabel("Env light offset X of extra 1").fill("0.5");
+    await page.getByLabel("Env light offset Z of extra 1").fill("-1");
+    await page
+      .getByRole("checkbox", { name: "ELS controls extra 1" })
+      .uncheck();
+
+    expect(await readXml(page)).toContain(
+      '<Extra01 IsElsControlled="false" AllowEnvLight="true" Color="red" OffsetX="0.5" OffsetZ="-1" />',
+    );
+  });
+});
+
+test.describe("stage numbers", () => {
+  const gapVcf = `<vcfroot Description="gaps" Version="3.0.0">
+    <EOVERRIDE><Extra01 /><Extra09 /></EOVERRIDE><STATIC /><SOUNDS />
+    <STAGES>
+      <Stage Number="1" Name="Front"><Pattern><Flash Duration="100" Extras="1" /></Pattern></Stage>
+      <Stage Number="4" Name="Scene lights" Extras="9" />
+    </STAGES>
+  </vcfroot>`;
+
+  test("an empty gap stage gets no warning", async ({ page }) => {
+    await uploadVcf(page, gapVcf);
+
+    // stages 2 and 3 are empty, but they keep stage 4 on its own key
+    await expect(stage(page, 2).getByLabel("Name of stage 2")).toHaveValue(
+      "Stage 2",
+    );
+    await expect(
+      page.getByRole("button", { name: "No warnings" }),
+    ).toBeDisabled();
+  });
+
+  test("removing a stage warns that later stages change keys", async ({
+    page,
+  }) => {
+    await uploadVcf(page, gapVcf);
+
+    const message = new Promise<string>((resolve) =>
+      page.once("dialog", async (dialog) => {
+        resolve(dialog.message());
+        await dialog.dismiss();
+      }),
+    );
+    await stage(page, 3)
+      .getByRole("button", { name: "Remove stage 3" })
+      .click();
+
+    expect(await message).toContain(
+      "stage 4 (Scene lights) becomes stage 3, on L",
+    );
+    // dismissed, so nothing changed
+    await expect(stage(page, 4).getByLabel("Name of stage 4")).toHaveValue(
+      "Scene lights",
+    );
+  });
+});
+
+test.describe("saved configuration", () => {
+  test("a corrupt save falls back to an empty VCF", async ({ page }) => {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("saveVcfLocal", "1");
+      localStorage.setItem(
+        "vcfConfiguration",
+        '{"configuration": {"stages": "oops"',
+      );
+    });
+    await page.reload();
+
+    await expect(page.getByLabel("Description")).toHaveValue("");
+    await expect(stage(page, 1)).toBeVisible();
+  });
+
+  test("Nine mode is dropped from saves of earlier versions", async ({
+    page,
+  }) => {
+    // make sure there is a save to tamper with
+    await addExtra(page);
+    await page.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem("vcfConfiguration")!);
+      saved.configuration.sounds.splice(1, 0, {
+        name: "NineMode",
+        allowUse: true,
+      });
+      localStorage.setItem("vcfConfiguration", JSON.stringify(saved));
+    });
+    await page.reload();
+
+    expect(await readXml(page)).not.toContain("NineMode");
+    await expect(page.locator("#sounds").getByText("NineMode")).toHaveCount(0);
   });
 });

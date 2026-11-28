@@ -131,7 +131,7 @@
       v-if="!lights.length"
       class="py-4 text-sm italic text-gray-500 dark:text-gray-400"
     >
-      Add lightables (that are not static) to start building this stage.
+      Add lightables to start building this stage.
     </p>
 
     <template v-else>
@@ -245,9 +245,9 @@ const lights = computed(() => [
 const enabledLightables = (type: Lightable["type"]) =>
   VCF.value.configuration.lightables.filter(
     (lightable) =>
-      lightable.enabled &&
-      lightable.type === type &&
-      lightableIsNotInUseAsStatic(lightable.id),
+      // statics can be used too: when the stage turns off, they go back to
+      // what the player set in the statics menu
+      lightable.enabled && lightable.type === type,
   );
 
 const hasFlashes = computed(() =>
@@ -273,11 +273,33 @@ const copyFrom = (sourceId: string) => {
 };
 
 const removeStage = () => {
+  const number = props.index + 1;
   const isEmpty = !hasFlashes.value && !hasSteadyLights.value;
-  if (
-    isEmpty ||
-    window.confirm(`Remove stage ${props.index + 1} and all of its patterns?`)
-  ) {
+  const lines = isEmpty
+    ? [`Remove stage ${number}?`]
+    : [`Remove stage ${number} and all of its patterns?`];
+
+  // the stages after it move up one number, and with that their keys
+  const later = stages.value.slice(props.index + 1);
+  if (later.length) {
+    const moves = later.map((other, i) => {
+      const from = number + 1 + i;
+      const to = from - 1;
+      const newKey = stageKey(to);
+      const name = other.name ? ` (${other.name})` : "";
+      return `• stage ${from}${name} becomes stage ${to}${newKey ? `, on ${newKey}` : ""}`;
+    });
+
+    lines.push(
+      "",
+      "The stages after it are renumbered, so their keys change in game:",
+      ...moves,
+      "",
+      "To keep the numbers, leave this stage empty instead.",
+    );
+  }
+
+  if ((isEmpty && !later.length) || window.confirm(lines.join("\n"))) {
     stop();
     useRemoveStage(stage.value);
   }

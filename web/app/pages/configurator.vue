@@ -76,6 +76,28 @@
 
     <form @submit.prevent="generateVCF">
       <section id="general" class="mt-6 scroll-mt-4">
+        <UiFormRow label="Vehicle model" input-id="model">
+          <div class="w-full">
+            <UiInput
+              id="model"
+              v-model="VCF.configuration.model"
+              surface="page"
+              placeholder="e.g. police3"
+              aria-describedby="model-hint"
+              spellcheck="false"
+              autocapitalize="off"
+            />
+            <p
+              id="model-hint"
+              class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+            >
+              The vehicle's spawn name. MISS-ELS finds the vehicle by the file
+              name, so the VCF is saved as
+              <code class="font-mono">{{ fileName }}</code>.
+            </p>
+          </div>
+        </UiFormRow>
+
         <UiFormRow label="Description" input-id="description">
           <UiInput
             id="description"
@@ -311,7 +333,7 @@ import {
 } from "@heroicons/vue/24/solid";
 import type { VcfIssue } from "~/composables/vcfValidation";
 import type { EditorMode } from "~/composables/editorMode";
-import { compareVersions } from "compare-versions";
+import { compareVersions, validate } from "compare-versions";
 import { resetVcfConfiguration } from "~/composables/vcfConfiguration";
 
 const url = useRequestURL();
@@ -334,13 +356,14 @@ useSeoMeta({
 
 const VCF = useVcfConfiguration();
 
-const isVcfSchemaVersionUpToDate = computed(
-  () =>
-    compareVersions(
-      VCF.value.configuration.version ?? "0.0.0",
-      config.public.version as string,
-    ) >= 0,
-);
+// an empty or non-numeric Version (hand-written VCFs) counts as outdated
+// instead of throwing
+const isVcfSchemaVersionUpToDate = computed(() => {
+  const version = VCF.value.configuration.version?.trim();
+  if (!version || !validate(version)) return false;
+
+  return compareVersions(version, config.public.version as string) >= 0;
+});
 
 const onResetVcfConfiguration = () => {
   if (
@@ -455,9 +478,11 @@ const closeTour = (completed: boolean) => {
 const showXml = ref(false);
 
 // import / export
-const importVcf = (contents: string) => {
+const importVcf = (contents: string, fileName: string) => {
   try {
     const { vcf, legacy } = generateStoreAttributesFromExistingVCF(contents);
+    // the file name is the vehicle model in the resource
+    vcf.configuration.model = modelFromFileName(fileName);
     useImportExistingConfiguration(vcf);
     convertedFromLegacy.value = legacy;
   } catch (error) {
@@ -471,6 +496,9 @@ const importVcf = (contents: string) => {
 
 const xml = useVcfXml();
 
+// the resource uses the file name (without .xml) as the vehicle model
+const fileName = computed(() => vcfFileName(VCF.value.configuration.model));
+
 const generateVCF = () => {
   if (errorCount.value) {
     showIssues.value = true;
@@ -478,11 +506,6 @@ const generateVCF = () => {
   }
 
   const blob = new Blob([xml.value], { type: "application/xml" });
-  const description = VCF.value.configuration.description?.trim();
-  const filename = description
-    ? description.replace(/\.xml$/i, "") + ".xml"
-    : "myVCF.xml";
-
-  saveAs(blob, filename);
+  saveAs(blob, fileName.value);
 };
 </script>

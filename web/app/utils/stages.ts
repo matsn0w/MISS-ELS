@@ -129,3 +129,40 @@ export const migrateLegacyState = (stored: {
     },
   };
 };
+
+/** Sounds that MISS-ELS no longer supports; Nine mode was removed in v3 (#175). */
+const REMOVED_SOUNDS = ["NineMode"];
+
+/**
+ * Brings a configuration saved in the browser by any earlier version of the
+ * configurator up to date.
+ */
+export const migrateStoredConfig = (
+  stored: Parameters<typeof migrateLegacyState>[0],
+): vcfConfig => {
+  const vcf = migrateLegacyState(stored);
+
+  vcf.configuration.sounds = (vcf.configuration.sounds ?? []).filter(
+    (sound) => !REMOVED_SOUNDS.includes(sound.name),
+  );
+
+  return vcf;
+};
+
+/** The vehicle model from an imported file name: "police3.xml" -> "police3". */
+export const modelFromFileName = (fileName: string) =>
+  fileName.replace(/\.xml$/i, "").trim() || null;
+
+/** The download name for a VCF; the resource reads the model from it. */
+export const vcfFileName = (model: string | null | undefined) =>
+  `${model?.trim().replace(/\.xml$/i, "") || "myVCF"}.xml`;
+
+/** Spawn names have no spaces or other special characters. */
+export const isValidModelName = (model: string) =>
+  /^[A-Za-z0-9_-]+$/.test(model.trim());
+
+/** A stage without flashes and without lights that stay on. */
+export const isEmptyStage = (stage: Stage) =>
+  !stage.extras.length &&
+  !stage.miscs.length &&
+  stage.patterns.every((pattern) => !pattern.flashes.length);

@@ -45,6 +45,19 @@ export const useVcfValidation = () => {
       );
     }
 
+    const model = config.model?.trim();
+    if (!model) {
+      warn(
+        "general",
+        "No vehicle model: the file is saved as myVCF.xml. MISS-ELS finds the vehicle by the file name, so rename it to the spawn name.",
+      );
+    } else if (!isValidModelName(model)) {
+      warn(
+        "general",
+        `"${model}" doesn't look like a spawn name: use only letters, numbers, - and _.`,
+      );
+    }
+
     if (!config.description?.trim()) {
       warn("general", "The VCF has no description.");
     }
@@ -80,11 +93,9 @@ export const useVcfValidation = () => {
         }),
       );
 
-    const usable = new Set(
-      config.lightables
-        .filter((l) => lightableIsNotInUseAsStatic(l.id))
-        .map((l) => `${l.type}_${l.id}`),
-    );
+    // statics can be used in stages too (MISS-ELS 3): they go back to the
+    // player's own setting when the stage turns off
+    const usable = new Set(config.lightables.map((l) => `${l.type}_${l.id}`));
     const isUsable = (key: string) => usable.has(key);
 
     config.stages.forEach((stage, stageIndex) => {
@@ -95,7 +106,7 @@ export const useVcfValidation = () => {
       if (staleSteady.length) {
         warn(
           "stages",
-          `${label} keeps ${staleSteady.join(", ")} on, which no longer exist or are static.`,
+          `${label} keeps ${staleSteady.join(", ")} on, which are no longer lightables.`,
         );
       }
 
@@ -103,7 +114,12 @@ export const useVcfValidation = () => {
         (total, pattern) => total + pattern.flashes.length,
         0,
       );
-      if (!flashCount && !hasSteadyLights) {
+      // an empty stage before another stage keeps the numbers (and keys) of
+      // the stages after it, e.g. stages 1, 2 and 4 in an imported VCF
+      const isGap = config.stages
+        .slice(stageIndex + 1)
+        .some((later) => !isEmptyStage(later));
+      if (!flashCount && !hasSteadyLights && !isGap) {
         warn("stages", `${label} has no flashes and no lights.`);
       }
 
@@ -124,7 +140,7 @@ export const useVcfValidation = () => {
           if (stale.length) {
             warn(
               "stages",
-              `${flashLabel} uses ${stale.join(", ")}, which no longer exist or are static.`,
+              `${flashLabel} uses ${stale.join(", ")}, which are no longer lightables.`,
             );
           }
           if (!flash.duration || flash.duration <= 0) {

@@ -1,4 +1,5 @@
 import type { flashType } from "~/types/flash";
+import type { Lightable } from "~/types/lights";
 import type { Stage } from "~/types/stages";
 import type { vcfConfig } from "~/types/vcfConfig";
 
@@ -40,44 +41,31 @@ export const generateVcfDocument = (
 
   doc.appendChild(vcfRoot);
 
-  // lights
+  // lights: extras first, then miscs
   const lights = doc.createElement("EOVERRIDE");
 
-  data.lightables
-    .filter((lightable) => lightable.type === "extra")
-    .forEach((extra) => {
-      let extraId = `${extra.id}`;
-      extraId = extraId.replace(/(^[^\d\n]*\d[^\d\n]*$)/gm, "0$1");
-      const e = doc.createElement(`Extra${extraId}`);
+  [
+    ...data.lightables.filter((lightable) => lightable.type === "extra"),
+    ...data.lightables.filter((lightable) => lightable.type === "misc"),
+  ].forEach((lightable) => {
+    const el = doc.createElement(lightElementName(lightable));
 
-      if (extra.allowEnv) {
-        e.setAttribute("AllowEnvLight", String(extra.allowEnv));
+    // only written when off: ELS controls a light unless told otherwise
+    if (!lightable.enabled) el.setAttribute("IsElsControlled", "false");
 
-        if (extra.color) {
-          e.setAttribute("Color", extra.color);
-        }
-      }
+    if (lightable.allowEnv) {
+      el.setAttribute("AllowEnvLight", "true");
+      if (lightable.color) el.setAttribute("Color", lightable.color);
 
-      lights.appendChild(e);
-    });
+      // moves the reflection; the resource reads it only with env light on
+      (["X", "Y", "Z"] as const).forEach((axis) => {
+        const offset = lightable[`offset${axis}`];
+        if (offset) el.setAttribute(`Offset${axis}`, String(offset));
+      });
+    }
 
-  data.lightables
-    .filter((lightable) => lightable.type === "misc")
-    .forEach((misc) => {
-      let miscId = `${misc.id}`;
-      miscId = miscId.replace(/(^[^\d\n]*\d[^\d\n]*$)/gm, "0$1").toUpperCase();
-      const m = doc.createElement(`Misc${miscId}`);
-
-      if (misc.allowEnv) {
-        m.setAttribute("AllowEnvLight", String(misc.allowEnv));
-
-        if (misc.color) {
-          m.setAttribute("Color", misc.color);
-        }
-      }
-
-      lights.appendChild(m);
-    });
+    lights.appendChild(el);
+  });
 
   vcfRoot.appendChild(lights);
 
@@ -85,12 +73,9 @@ export const generateVcfDocument = (
   const statics = doc.createElement("STATIC");
 
   data.statics.forEach((stat) => {
-    let nodeName = "";
-    if (stat.type === "extra") {
-      nodeName = `Extra${stat.id}`;
-    } else if (stat.type === "misc") {
-      nodeName = `Misc${String(stat.id).toUpperCase()}`;
-    }
+    // padded like EOVERRIDE: MISS-ELS 2 only reads statics as ExtraXX
+    if (stat.id === null || stat.type === null) return;
+    const nodeName = lightElementName({ type: stat.type, id: stat.id });
 
     const s = doc.createElement(nodeName);
     s.setAttribute("Name", stat.name ?? nodeName);
@@ -207,3 +192,9 @@ const legacyPatterns = (doc: Document, stages: Stage[]) => {
 
   return root;
 };
+
+/** Extra01..Extra12 and MiscA..MiscZ, as in the examples and MISS-ELS 2. */
+const lightElementName = (light: Pick<Lightable, "type" | "id">) =>
+  light.type === "extra"
+    ? `Extra${String(light.id).padStart(2, "0")}`
+    : `Misc${String(light.id).toUpperCase()}`;

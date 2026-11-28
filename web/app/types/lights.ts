@@ -35,4 +35,8 @@ export type Lightable = {
   enabled: boolean;
   allowEnv: boolean;
   color: Color | null;
+  /** moves the env light's reflection; only used when allowEnv is on */
+  offsetX?: number;
+  offsetY?: number;
+  offsetZ?: number;
 };

@@ -15,7 +15,7 @@
 <script setup lang="ts">
 const fileInput = ref<HTMLInputElement | null>(null);
 
-const emit = defineEmits<{ load: [contents: string] }>();
+const emit = defineEmits<{ load: [contents: string, fileName: string] }>();
 
 const loadVCF = (event: Event) => {
   const input = event.target as HTMLInputElement;
@@ -23,7 +23,7 @@ const loadVCF = (event: Event) => {
   if (!file) return;
 
   const reader = new FileReader();
-  reader.onload = () => emit("load", reader.result as string);
+  reader.onload = () => emit("load", reader.result as string, file.name);
   reader.readAsText(file);
 
   // allow importing the same file again

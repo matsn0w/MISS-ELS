@@ -77,7 +77,7 @@ export const lightableRow = (page: Page, n: number) =>
 
 export const setLightColor = async (page: Page, row: number, color: string) => {
   const r = lightableRow(page, row);
-  await r.getByRole("checkbox").check();
+  await r.getByRole("checkbox", { name: "Allow env light" }).check();
   await r.locator("select").nth(2).selectOption(color);
 };
 

@@ -15,15 +15,7 @@
       </UiButton>
     </template>
 
-    <UiTable
-      :headers="[
-        'Lightable type',
-        'Lightable ID',
-        'Allow env light',
-        'Color',
-        '',
-      ]"
-    >
+    <UiTable :headers="headers">
       <UiTbody>
         <template v-if="VCF.configuration.lightables.length">
           <UiTr
@@ -65,7 +57,7 @@
                 <span
                   v-if="!lightableIsNotInUseAsStatic(lightable.id)"
                   class="shrink-0 rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:bg-gray-700 dark:text-gray-300"
-                  title="This lightable is marked as static, so it is not used in patterns"
+                  :title="`Players switch it in the statics menu. Stages can use it too; afterwards it goes back to the player's setting.`"
                 >
                   static
                 </span>
@@ -103,6 +95,38 @@
                 </UiSelect>
               </div>
             </UiTd>
+            <UiTd v-if="isAdvanced" label="Env light offset (X, Y, Z)">
+              <div class="flex gap-1">
+                <div v-for="axis in axes" :key="axis" class="w-16">
+                  <UiInput
+                    :model-value="lightable[`offset${axis}`] ?? 0"
+                    type="number"
+                    step="0.1"
+                    class="text-sm"
+                    :disabled="!lightable.allowEnv"
+                    :aria-label="`Env light offset ${axis} of ${lightable.type} ${lightable.id}`"
+                    :title="
+                      lightable.allowEnv
+                        ? `Moves the reflection along the ${axis} axis`
+                        : 'You need to allow env light to set an offset'
+                    "
+                    @update:model-value="
+                      lightable[`offset${axis}`] = Number($event) || 0
+                    "
+                  />
+                </div>
+              </div>
+            </UiTd>
+            <UiTd v-if="isAdvanced" label="ELS controlled">
+              <UiCheckbox
+                v-model="lightable.enabled"
+                title="Off: MISS-ELS doesn't switch this light, e.g. for a light the vehicle controls itself"
+              >
+                <span class="sr-only">
+                  ELS controls {{ lightable.type }} {{ lightable.id }}
+                </span>
+              </UiCheckbox>
+            </UiTd>
             <UiTd>
               <UiButton variant="red" @click="removeLightable(index)">
                 <span class="sr-only">Remove lightable</span>
@@ -113,7 +137,7 @@
         </template>
 
         <UiTr v-else>
-          <UiTd colspan="5">
+          <UiTd :colspan="headers.length">
             <em>
               You have not configured any lightables. Create one by clicking the
               '<strong>New extra</strong>' or '<strong>New misc</strong>'
@@ -132,6 +156,19 @@ import type { Color, Lightable, lightableType } from "~/types/lights";
 import { getLightColorClasses } from "~/utils/uiClasses";
 
 const colors: Color[] = ["blue", "amber", "red", "green", "white"];
+const axes = ["X", "Y", "Z"] as const;
+
+// offsets and IsElsControlled are rarely needed, so only advanced shows them;
+// their values are kept (and exported) in easy mode too
+const isAdvanced = useIsAdvanced();
+const headers = computed(() => [
+  "Lightable type",
+  "Lightable ID",
+  "Allow env light",
+  "Color",
+  ...(isAdvanced.value ? ["Env light offset (X, Y, Z)", "ELS controlled"] : []),
+  "",
+]);
 
 const VCF = useVcfConfiguration();
 

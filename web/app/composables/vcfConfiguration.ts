@@ -18,6 +18,7 @@ export const defaultVcfConfig = (): vcfConfig => {
   return {
     flashID: ids.flashID,
     configuration: {
+      model: null,
       author: null,
       description: null,
       version: config.public.version,
@@ -31,10 +32,6 @@ export const defaultVcfConfig = (): vcfConfig => {
           audioString: "SIRENS_AIRHORN",
           soundSet: null,
           interruptSiren: false,
-        },
-        {
-          name: "NineMode",
-          allowUse: false,
         },
         {
           name: "SrnTone1",
@@ -71,17 +68,34 @@ export const useVcfConfiguration = (): Ref<vcfConfig> => {
 };
 
 const getVcfConfig = (): vcfConfig => {
-  if (
-    localStorage.getItem("vcfConfiguration") !== null &&
-    localStorage.getItem("saveVcfLocal") !== "0"
-  ) {
-    // configurations saved by an earlier version still use three patterns
-    return migrateLegacyState(
-      JSON.parse(localStorage.getItem("vcfConfiguration") as string),
-    );
-  } else {
+  const saved = localStorage.getItem("vcfConfiguration");
+  if (saved === null || localStorage.getItem("saveVcfLocal") === "0") {
     return defaultVcfConfig();
   }
+
+  try {
+    // configurations saved by an earlier version are brought up to date
+    const vcf = migrateStoredConfig(JSON.parse(saved));
+    if (!isUsableConfig(vcf)) throw new Error("unexpected shape");
+    return vcf;
+  } catch (error) {
+    // a corrupt save must not leave the configurator blank on every visit
+    console.warn("Ignoring the saved VCF, it could not be loaded:", error);
+    return defaultVcfConfig();
+  }
+};
+
+/** Checks the parts the configurator can't work without. */
+const isUsableConfig = (vcf: vcfConfig) => {
+  const config = vcf?.configuration;
+  return (
+    typeof vcf?.flashID === "number" &&
+    Array.isArray(config?.lightables) &&
+    Array.isArray(config?.statics) &&
+    Array.isArray(config?.sounds) &&
+    Array.isArray(config?.stages) &&
+    config.stages.every((stage) => Array.isArray(stage?.patterns))
+  );
 };
 
 watch(useVcfConfiguration().value, (value) => {

@@ -159,7 +159,7 @@ const steps: TourStep[] = [
     title: "About this VCF",
     target: "#general",
     body: [
-      "The description also becomes the file name. In Advanced, Output format decides how the file is written: MISS-ELS 3 stages, or the old MISS-ELS 2 format for servers that are not on version 3 yet.",
+      "Enter the vehicle's spawn name: MISS-ELS finds the vehicle by the file name, so the VCF is saved under that name. In Advanced, Output format decides how the file is written: MISS-ELS 3 stages, or the old MISS-ELS 2 format for servers that are not on version 3 yet.",
     ],
   },
   {
@@ -174,7 +174,7 @@ const steps: TourStep[] = [
     title: "Statics",
     target: "#statics",
     body: [
-      "Statics are lights players switch on and off themselves from the statics menu (U), such as a takedown light. They don't flash in stages.",
+      "Statics are lights players switch on and off themselves from the statics menu (U), such as a takedown light. Stages can use them too; afterwards they go back to what the player had set.",
     ],
   },
   {

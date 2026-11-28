@@ -117,7 +117,7 @@ const natoAlphabet = [
   "ZULU",
 ];
 
-const isSirenTone = (name: string) => !["MainHorn", "NineMode"].includes(name);
+const isSirenTone = (name: string) => name !== "MainHorn";
 
 // When toggling WMServerSirens, swap the siren audio strings between the
 // WMServerSirens naming scheme and the default GTA sounds.
