@@ -80,15 +80,19 @@ local function SetLightStage(vehicle, number, toggle)
         ELSvehicle.beep[number] = token
 
         Citizen.CreateThread(function()
-            while ELSvehicle.stages[number] and ELSvehicle.beep[number] == token and DoesEntityExist(vehicle) do
-                local volume = WarningBeepVolume(vehicle)
+            -- this should be equal to the length of the audio file
+            local period = math.floor((Config.WarningBeepDuration or 2.0) * 1000)
 
+            while true do
+                -- beep on the synced clock the patterns use, so it lines up with flashes of the same length
+                Citizen.Wait(period - GetNetworkTimeAccurate() % period)
+
+                if not (ELSvehicle.stages[number] and ELSvehicle.beep[number] == token and DoesEntityExist(vehicle)) then break end
+
+                local volume = WarningBeepVolume(vehicle)
                 if volume > 0 then
                     SendNUIMessage({ transactionType = 'playSound', transactionFile = 'WarningBeep', transactionVolume = volume })
                 end
-
-                -- this should be equal to the length of the audio file
-                Citizen.Wait((Config.WarningBeepDuration or 2.0) * 1000)
             end
         end)
     end

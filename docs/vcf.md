@@ -174,7 +174,7 @@ You can optionally set `IsEmergency` to `false` if you don't want vehicles to pu
 
 Also, you can set `FlashHighBeam` to `true` if you want your head lights to flash every .5 seconds. This is disabled by default. You can tweak the flash intensity in `config.lua`. By default, the intensity is set to `5.0`. The game default is `1.0`. Players can override this per vehicle with the flashing high beams switch in the vehicle menu (U).
 
-Finally, you can toggle `EnableWarningBeep` to `true` to add a subtile warning beep sound to indicate that, for example, your stop sign is turned on. By default, this is `false`. You can tweak the length of the beep by editing `Config.WarningBeepDuration`. The length of the default sound is 2 seconds. If you replace the audio file, make sure to set the duration to the exact length of the beep (or even longer to add a delay). Only people in the vehicle hear the beep, unless you set `Config.WarningBeepRange`.
+Finally, you can toggle `EnableWarningBeep` to `true` to add a subtile warning beep sound to indicate that, for example, your stop sign is turned on. By default, this is `false`. You can tweak the length of the beep by editing `Config.WarningBeepDuration`. The length of the default sound is 2 seconds. If you replace the audio file, make sure to set the duration to the exact length of the beep (or even longer to add a delay). Only people in the vehicle hear the beep, unless you set `Config.WarningBeepRange`. The beep runs on the same clock as the flashes: give the flashes the same length as the beep (2000 ms by default) and the beep sounds every time the lights switch.
 
 Pattern example:
 
