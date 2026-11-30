@@ -202,3 +202,32 @@ end
 function DoesMiscExist(vehicle, misc)
     return GetNumVehicleMods(vehicle, misc) > 0
 end
+
+--- What a HUD or other resource needs from a parsed VCF (#204): a fresh table, so callers can't change MISS-ELS' data
+--- @param vcf table|nil the parsed VCF (see server/vcf.lua)
+--- @param config table the resource's Config
+--- @return table|nil config nil when there is no VCF
+function VehicleConfigFor(vcf, config)
+    if not vcf then return nil end
+
+    local stages = {}
+    for number, stage in ipairs(vcf.stages) do
+        stages[number] = { number = number, name = stage.name, isEmergency = stage.isEmergency }
+    end
+
+    local sirens = {}
+    for tone = 1, 4 do
+        local siren = vcf.sounds['srnTone' .. tone]
+        if siren and siren.allowUse then sirens[#sirens + 1] = tone end
+    end
+
+    local horn = vcf.sounds.mainHorn
+
+    return {
+        stages = stages,
+        sirens = sirens,
+        horn = horn ~= nil and horn.allowUse == true,
+        allowPassengers = config.AllowPassengers == true,
+        sirenAlwaysAllowed = config.SirenAlwaysAllowed == true,
+    }
+end

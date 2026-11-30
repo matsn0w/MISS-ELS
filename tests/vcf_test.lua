@@ -234,3 +234,36 @@ Test('a reflection can start at the lamp position from the VCF', function()
     Eq(#problems, 2, table.concat(problems, '; '))
     assert(problems[1]:find('PositionX') and problems[2]:find('OffsetZ'), table.concat(problems, '; '))
 end)
+
+Test('GetVehicleConfig gives a UI the stage names, allowed tones and rules (#204)', function()
+    local vcf = Vcf.parse(vcfXml([[
+        <EOVERRIDE><Extra01 /></EOVERRIDE>
+        <STATIC />
+        <SOUNDS>
+            <MainHorn AllowUse="true" />
+            <SrnTone1 AllowUse="true" AudioString="SIREN_ALPHA" />
+            <SrnTone2 AllowUse="false" />
+            <SrnTone3 AllowUse="true" AudioString="SIREN_CHARLIE" />
+        </SOUNDS>
+        <STAGES>
+            <Stage Number="1" Name="Primary" Extras="1" />
+            <Stage Number="3" Name="Scene lights" IsEmergency="false" Extras="1" />
+        </STAGES>
+    ]]))
+
+    local config = VehicleConfigFor(vcf, { AllowPassengers = true })
+
+    Eq(#config.stages, 3, 'one entry per stage, as in the state bag')
+    Eq(config.stages[1].name, 'Primary', 'stage name')
+    Eq(config.stages[1].isEmergency, true, 'emergency by default')
+    Eq(config.stages[2].name, 'Stage 2', 'a gap stage gets a name too')
+    Eq(config.stages[3].isEmergency, false, 'IsEmergency="false"')
+    Eq(table.concat(config.sirens, ','), '1,3', 'only the allowed tones')
+    Eq(config.horn, true, 'custom horn allowed')
+    Eq(config.allowPassengers, true, 'Config.AllowPassengers')
+    Eq(config.sirenAlwaysAllowed, false, 'Config.SirenAlwaysAllowed missing means false')
+
+    config.stages[1].name = 'changed'
+    Eq(vcf.stages[1].name, 'Primary', 'a fresh table: callers cannot change the parsed VCF')
+    Eq(VehicleConfigFor(nil, {}), nil, 'no VCF: nil')
+end)

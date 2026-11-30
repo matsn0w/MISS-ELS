@@ -9,7 +9,7 @@ Requires OneSync. See [Upgrading from 2.x to 3.0](docs/upgrading-to-v3.md).
 - Rewrote the sync: lights, sirens and the horn go through server-checked state bags, so everyone nearby sees and hears the same, including players who arrive later (#111, #84, #99, #36)
 - Every player sees the same flash at the same moment (#41)
 - Lights no longer stay on after a stage or vehicle is gone (#163, #140)
-- Added exports and a synced state for HUDs, AI vehicles and other resources (#166, #28)
+- Added exports and a synced state for HUDs, AI vehicles and other resources (#166, #28), and `GetVehicleConfig` with the stage names and allowed sirens of a vehicle (#204)
 - Added up to 10 light stages, several patterns per stage and lights that stay on during a stage (`<STAGES>`, #202, #103, #82, #107); the 2.x `<PATTERN>` format keeps working
 - Added a key binding for the flashing high beams, without a default key (#174); the menu switch now applies for everyone and overrides the VCF (#185)
 - Added `InterruptSiren` for the main horn (#179)

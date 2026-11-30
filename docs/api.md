@@ -33,6 +33,26 @@ exports['MISS-ELS']:RequestVehicleState(vehicle, { stages = { [1] = 'toggle' } }
 exports['MISS-ELS']:RequestVehicleState(vehicle, { siren = 2 })
 ```
 
+For a HUD or control panel, `GetVehicleConfig` tells what the vehicle's VCF allows. It works before anyone has used the lights, so it also tells whether a vehicle has ELS at all.
+
+```lua
+local config = exports['MISS-ELS']:GetVehicleConfig(vehicle)
+
+-- nil when the vehicle has no VCF, otherwise:
+{
+    stages = {                   -- one entry per stage, numbered as in the state bag
+        { number = 1, name = 'Primary', isEmergency = true },
+        { number = 2, name = 'Rear reds', isEmergency = false },
+    },
+    sirens = { 1, 2 },           -- the siren tones the VCF allows
+    horn = false,                -- whether the custom horn (MainHorn) may be used
+    allowPassengers = false,     -- Config.AllowPassengers
+    sirenAlwaysAllowed = false,  -- Config.SirenAlwaysAllowed: the siren works without an emergency stage
+}
+```
+
+The siren only works while a stage with `isEmergency` is on, unless `sirenAlwaysAllowed`. Keys aren't included, because players rebind them: read them from the `MISS-ELS:toggle-stage-*` key mappings instead.
+
 ## Server exports
 
 For vehicles without a player, such as AI vehicles. Skips the driver check; the VCF rules still apply.
