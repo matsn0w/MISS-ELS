@@ -97,7 +97,9 @@ Some models have a reflector inside the beacon that the game can turn, on a sire
 2. In the vehicle's `carvariations.meta`, point `sirenSettings` to the `id` of those siren settings.
 3. In the VCF, give the beacon's light `Direction="rotate" RotateWith="siren19"` (the bone of the reflector), and keep the light on during the stage, e.g. `<Stage Number="1" Extras="1" />`.
 
-The game turns the reflector while an emergency stage is on (MISS-ELS switches the game's siren on for it), and the reflection follows the reflector, for every player. Restart the server after changing the `.meta` files: players load them when they connect.
+The game turns the reflector while a stage with `IsEmergency` is on (MISS-ELS switches the game's siren on for it), and the reflection follows the reflector, for every player. Restart the server after changing the `.meta` files: players load them when they connect.
+
+**Limitation:** the reflector only turns in stages with `IsEmergency="true"` (the default). GTA turns it with its siren, and that same siren makes traffic pull over, so a stage where traffic doesn't pull over can't have a turning reflector. A `rotate` light without `RotateWith` turns in every stage.
 
 ```xml
 <Item> <!-- siren19 in carcols.meta -->
