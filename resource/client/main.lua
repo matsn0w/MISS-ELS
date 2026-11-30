@@ -92,9 +92,9 @@ local function HandleSiren(siren)
     local ped = PlayerPedId()
     local vehicle = GetVehiclePedIsUsing(ped)
 
-    -- siren only works with light stage 1 (primary)
+    -- the siren needs a light stage with IsEmergency (the server checks this too)
     local state = ElsStateOf(vehicle)
-    if not (state.stages or {})[1] and not Config.SirenAlwaysAllowed then return end
+    if not Pattern.emergencyOn(kjxmlData[GetCarHash(vehicle)], state.stages or {}) and not Config.SirenAlwaysAllowed then return end
 
     local currentSiren = state.siren or 0
     local sirenOn = currentSiren ~= 0

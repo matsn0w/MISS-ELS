@@ -17,6 +17,7 @@ Requires OneSync. See [Upgrading from 2.x to 3.0](docs/upgrading-to-v3.md).
 - Fixed custom sirens not always loading (#184) and added SirenSharp support (#181)
 - Fixed GTA's emergency mode switching off after a short horn press (#30)
 - The server console reports mistakes in VCFs (#165)
+- The siren works with every light stage that has `IsEmergency`, not just stage 1
 - Removed nine mode (#175)
 - Reflections look more realistic: they light the road, can shine in one direction (`Direction`) and can start at the lamp (`PositionX/Y/Z`)
 

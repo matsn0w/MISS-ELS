@@ -34,10 +34,12 @@ Test('stages the vehicle does not have are ignored', function()
     Eq(state.stages[4], nil, 'no stage 4')
 end)
 
-Test('the siren needs stage 1 unless always allowed', function()
+Test('the siren needs a stage with IsEmergency unless always allowed', function()
     Eq(ElsState.apply(nil, { siren = 1 }, vcf, false).siren, 0, 'without lights')
     Eq(ElsState.apply(nil, { siren = 1 }, vcf, true).siren, 1, 'always allowed')
+    -- Example.xml: stage 2 has IsEmergency="false", stage 3 is an emergency stage by default
     Eq(ElsState.apply(ElsState.apply(nil, on(2), vcf, false), { siren = 1 }, vcf, false).siren, 0, 'stage 2 only')
+    Eq(ElsState.apply(ElsState.apply(nil, on(3), vcf, false), { siren = 1 }, vcf, false).siren, 1, 'stage 3 only')
 
     local lit = ElsState.apply(nil, on(1), vcf, false)
     Eq(ElsState.apply(lit, { siren = 3 }, vcf, false).siren, 3, 'with stage 1')
@@ -54,15 +56,15 @@ Test('invalid or disabled siren tones are ignored', function()
     Eq(ElsState.apply(lit, { siren = 4 }, noTone4, false).siren, 2, 'disabled tone')
 end)
 
-Test('turning the last light stage off stops the siren', function()
+Test('turning the last emergency stage off stops the siren', function()
     local state = ElsState.apply(nil, on(1, 3), vcf, false)
     state = ElsState.apply(state, { siren = 1 }, vcf, false)
 
     state = ElsState.apply(state, { stages = { [1] = false } }, vcf, false)
     Eq(state.siren, 1, 'stage 3 still on')
 
-    state = ElsState.apply(state, { stages = { [3] = false } }, vcf, false)
-    Eq(state.siren, 0, 'all lights off')
+    state = ElsState.apply(state, { stages = { [2] = true, [3] = false } }, vcf, false)
+    Eq(state.siren, 0, 'only a stage without IsEmergency left')
 end)
 
 Test('the horn only works when the VCF allows it', function()

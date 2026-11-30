@@ -170,7 +170,7 @@ It's recommended to include an 'empty flash' at the bottom of each pattern to ma
 
 ### Extra options
 
-You can optionally set `IsEmergency` to `false` if you don't want vehicles to pull over when you have that light stage activated.
+You can optionally set `IsEmergency` to `false` if you don't want vehicles to pull over when you have that light stage activated. The siren only works while a stage with `IsEmergency` is on.
 
 Also, you can set `FlashHighBeam` to `true` if you want your head lights to flash every .5 seconds. This is disabled by default. You can tweak the flash intensity in `config.lua`. By default, the intensity is set to `5.0`. The game default is `1.0`. Players can override this per vehicle with the flashing high beams switch in the vehicle menu (U).
 
@@ -215,7 +215,7 @@ The `PATTERN` format keeps working in v3: `PRIMARY` is light stage 1 (Q), `REARR
 
 ## Light stages: `STAGES` (v3)
 
-`STAGES` replaces `PATTERN` (use one of the two, not both). You can define up to 10 light stages. Stages 1 to 3 are on Q, K and L; players can bind stages 4 to 10 themselves in the FiveM key settings (*Settings → Key Bindings → FiveM*). The siren works with stage 1 on, as with the primary lights in `PATTERN`.
+`STAGES` replaces `PATTERN` (use one of the two, not both). You can define up to 10 light stages. Stages 1 to 3 are on Q, K and L; players can bind stages 4 to 10 themselves in the FiveM key settings (*Settings → Key Bindings → FiveM*). The siren works while a stage with `IsEmergency="true"` (the default) is on, and stops when the last one goes off.
 
 Each `Stage` has:
 

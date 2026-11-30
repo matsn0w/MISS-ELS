@@ -32,7 +32,7 @@ function ElsState.apply(current, changes, vcf, sirenAlwaysAllowed)
 
     if type(changes) ~= 'table' then return state end
 
-    local stageChanged = false
+    local wasEmergency = Pattern.emergencyOn(vcf, state.stages)
     if type(changes.stages) == 'table' then
         for number, value in pairs(changes.stages) do
             -- only stages this vehicle has
@@ -40,7 +40,6 @@ function ElsState.apply(current, changes, vcf, sirenAlwaysAllowed)
 
             if value ~= nil and value ~= state.stages[number] then
                 state.stages[number] = value
-                stageChanged = true
             end
         end
     end
@@ -61,19 +60,14 @@ function ElsState.apply(current, changes, vcf, sirenAlwaysAllowed)
     elseif type(siren) == 'number' and siren >= 1 and siren <= 4 and siren % 1 == 0 then
         local tone = vcf.sounds['srnTone' .. siren]
 
-        -- the siren needs stage 1 (the primary lights), unless the server allows it without
-        if tone and tone.allowUse and (state.stages[1] or sirenAlwaysAllowed) then
+        -- the siren needs a stage with IsEmergency, unless the server allows it without
+        if tone and tone.allowUse and (Pattern.emergencyOn(vcf, state.stages) or sirenAlwaysAllowed) then
             state.siren = siren
         end
     end
 
-    -- turning the last light stage off also stops the siren
-    if stageChanged then
-        local anyOn = false
-        for _, on in ipairs(state.stages) do anyOn = anyOn or on end
-
-        if not anyOn then state.siren = 0 end
-    end
+    -- turning the last emergency stage off also stops the siren
+    if wasEmergency and not Pattern.emergencyOn(vcf, state.stages) then state.siren = 0 end
 
     return state
 end
