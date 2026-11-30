@@ -9,10 +9,20 @@ Vcf.MAX_STAGES = 10
 local LEGACY_STAGES = { PRIMARY = 1, REARREDS = 2, SECONDARY = 3 }
 local LEGACY_NAMES = { 'Primary', 'Secondary', 'Warning' }
 
+-- Direction="..." of a reflection, relative to the vehicle (GTA: +y is forward, +x is right)
+local DIRECTIONS = {
+    front = { x = 0.0, y = 1.0 },
+    rear = { x = 0.0, y = -1.0 },
+    left = { x = -1.0, y = 0.0 },
+    right = { x = 1.0, y = 0.0 },
+}
+
 local function light(attr)
     local envLight = attr.AllowEnvLight == 'true'
 
     return {
+        -- nil: a round reflection all around the light, as in 2.x
+        env_dir = envLight and attr.Direction and DIRECTIONS[attr.Direction:lower()] or nil,
         -- older VCFs don't have IsElsControlled, so default to true
         enabled = attr.IsElsControlled ~= 'false',
         env_light = envLight,
@@ -21,6 +31,12 @@ local function light(attr)
             y = envLight and tonumber(attr.OffsetY) or 0.0,
             z = envLight and tonumber(attr.OffsetZ) or 0.0,
         },
+        -- where the lamp is, relative to the vehicle's centre; nil: at the light's bone (plus the offset)
+        env_at = envLight and (attr.PositionX or attr.PositionY or attr.PositionZ) and {
+            x = tonumber(attr.PositionX) or 0.0,
+            y = tonumber(attr.PositionY) or 0.0,
+            z = tonumber(attr.PositionZ) or 0.0,
+        } or nil,
         env_color = envLight and string.upper(attr.Color or 'RED') or 'RED',
     }
 end
@@ -125,6 +141,18 @@ function Vcf.parse(xml)
                     problem('EOVERRIDE: unknown light <' .. elem.name .. '>')
                 else
                     vcf[kind .. 's'][id] = light(elem.attr)
+
+                    local direction = elem.attr.Direction
+                    if direction and not DIRECTIONS[direction:lower()] then
+                        problem('EOVERRIDE: <' .. elem.name .. '> has an unknown Direction "' .. direction .. '", use front, rear, left or right')
+                    end
+
+                    for _, axis in ipairs({ 'PositionX', 'PositionY', 'PositionZ', 'OffsetX', 'OffsetY', 'OffsetZ' }) do
+                        local value = elem.attr[axis]
+                        if value and not tonumber(value) then
+                            problem('EOVERRIDE: <' .. elem.name .. '> ' .. axis .. ' must be a number, got "' .. value .. '"')
+                        end
+                    end
                 end
             end
         elseif section.name == 'STATIC' then

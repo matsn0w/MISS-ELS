@@ -18,6 +18,7 @@ Requires OneSync. See [Upgrading from 2.x to 3.0](docs/upgrading-to-v3.md).
 - Fixed GTA's emergency mode switching off after a short horn press (#30)
 - The server console reports mistakes in VCFs (#165)
 - Removed nine mode (#175)
+- Reflections look more realistic: they light the road, can shine in one direction (`Direction`) and can start at the lamp (`PositionX/Y/Z`)
 
 ## v2.2.1
 

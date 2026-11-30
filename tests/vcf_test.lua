@@ -182,3 +182,45 @@ for _, file in ipairs({ 'Example.xml', 'Example_ServerSideSIrens.xml' }) do
         same(legacy, current, file)
     end)
 end
+
+Test('a reflection can point in one direction, relative to the vehicle', function()
+    local vcf, problems = Vcf.parse(vcfXml([[
+        <EOVERRIDE>
+            <Extra01 AllowEnvLight="true" Direction="Front" />
+            <Extra02 AllowEnvLight="true" Direction="left" />
+            <Extra03 AllowEnvLight="true" />
+            <Extra04 AllowEnvLight="true" Direction="up" />
+            <Extra05 Direction="rear" />
+        </EOVERRIDE>
+    ]]))
+
+    Eq(vcf.extras[1].env_dir.y, 1.0, 'front is +y')
+    Eq(vcf.extras[2].env_dir.x, -1.0, 'left is -x')
+    Eq(vcf.extras[3].env_dir, nil, 'no Direction: round reflection')
+    Eq(vcf.extras[4].env_dir, nil, 'unknown Direction falls back to round')
+    Eq(vcf.extras[5].env_dir, nil, 'no reflection without AllowEnvLight')
+    Eq(#problems, 1, table.concat(problems, '; '))
+    assert(problems[1]:find('Extra04') and problems[1]:find('"up"'), problems[1])
+end)
+
+Test('a reflection can start at the lamp position from the VCF', function()
+    local vcf, problems = Vcf.parse(vcfXml([[
+        <EOVERRIDE>
+            <Extra01 AllowEnvLight="true" PositionX="-0.5" PositionY="2.58" PositionZ="-0.07" />
+            <Extra02 AllowEnvLight="true" PositionZ="1.0" />
+            <Extra03 AllowEnvLight="true" />
+            <Extra04 PositionZ="1.0" />
+            <Extra05 AllowEnvLight="true" PositionX="front" OffsetZ="up" />
+        </EOVERRIDE>
+    ]]))
+
+    Eq(vcf.extras[1].env_at.x, -0.5, 'x')
+    Eq(vcf.extras[1].env_at.y, 2.58, 'y')
+    Eq(vcf.extras[1].env_at.z, -0.07, 'z')
+    Eq(vcf.extras[2].env_at.x, 0.0, 'missing axes are 0')
+    Eq(vcf.extras[2].env_at.z, 1.0, 'only z given')
+    Eq(vcf.extras[3].env_at, nil, 'no position: at the bone')
+    Eq(vcf.extras[4].env_at, nil, 'no reflection without AllowEnvLight')
+    Eq(#problems, 2, table.concat(problems, '; '))
+    assert(problems[1]:find('PositionX') and problems[2]:find('OffsetZ'), table.concat(problems, '; '))
+end)

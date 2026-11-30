@@ -15,8 +15,8 @@ Config.AudioBanks = {
 
 -- Change these values to tweak the light reflections around your vehicle
 Config.EnvironmentalLights = {
-    Range = 80.0, -- how far the light reaches
-    Intensity = 1.0, -- how intense the light source is
+    Range = 20.0, -- how far the light reaches (metres)
+    Intensity = 0.25, -- how intense the light source is
 }
 
 -- You can make the flashing high beams brighter. Set to 1.0 for GTA default

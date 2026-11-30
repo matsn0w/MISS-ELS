@@ -254,25 +254,69 @@ AddEventHandler('kjELS:updateIndicators', function(dir, toggle)
     end
 end)
 
-local function CreateEnviromentLight(vehicle, light, offset, color)
-    -- local boneIndex = GetEntityBoneIndexByName(vehicle, 'extra_' .. extra)
-    local boneIndex = GetEntityBoneIndexByName(vehicle, light.type .. '_' .. tostring(light.name))
-    local coords = GetWorldPositionOfEntityBone(vehicle, boneIndex)
-    local position = coords + offset
+-- the light colour of real emergency LEDs, rather than pure RGB (pure blue looks purple on walls)
+local ENV_COLORS = {
+    BLUE = { 0, 70, 255 },
+    RED = { 255, 10, 0 },
+    GREEN = { 0, 255, 0 },
+    WHITE = { 255, 255, 255 },
+    AMBER = { 255, 130, 0 },
+}
 
-    local rgb = { 0, 0, 0 }
+local modelBounds = {}
+
+--- Where the reflection of a light starts, relative to the vehicle: the lamp's position from the VCF, or else its bone.
+--- Some models hang their extras on bones far from the lamp, even below the road; a light there can't light the
+--- ground, so the bone is kept within the vehicle's outline and at least 30 cm above its underside.
+local function EnvLightPosition(vehicle, light, info)
+    if info.env_at then return vector3(info.env_at.x, info.env_at.y, info.env_at.z) end
+
+    local model = GetEntityModel(vehicle)
+    if not modelBounds[model] then modelBounds[model] = { GetModelDimensions(model) } end
+    local min, max = modelBounds[model][1], modelBounds[model][2]
+
+    local bone = GetWorldPositionOfEntityBone(vehicle, GetEntityBoneIndexByName(vehicle, light.type .. '_' .. tostring(light.name)))
+    local at = GetOffsetFromEntityGivenWorldCoords(vehicle, bone.x, bone.y, bone.z)
+    local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
+
+    return vector3(
+        clamp(at.x, min.x, max.x) + info.env_pos.x,
+        clamp(at.y, min.y, max.y) + info.env_pos.y,
+        clamp(at.z, math.min(min.z + 0.3, max.z), max.z) + info.env_pos.z
+    )
+end
+
+local function CreateEnviromentLight(vehicle, light, info)
+    -- everything is relative to the vehicle, so it turns with it
+    local at = EnvLightPosition(vehicle, light, info)
+    local direction = info.env_dir
+    -- start a cone 30 cm out from the lamp, so it doesn't flood the vehicle's own roof or bumper at point-blank range
+    if direction then at = at + vector3(direction.x * 0.3, direction.y * 0.3, 0.0) end
+    local position = GetOffsetFromEntityInWorldCoords(vehicle, at.x, at.y, at.z)
+    local origin = GetEntityCoords(vehicle)
+
+    local rgb = ENV_COLORS[info.env_color] or ENV_COLORS.RED
     local range = Config.EnvironmentalLights.Range or 50.0
     local intensity = Config.EnvironmentalLights.Intensity or 1.0
-    local shadow = 1.0
+    -- undocumented, behaves like a falloff curve: higher fades out before the edge of the range (tested: 1 = hard edge, 5 = softer)
+    local shadow = 12.0
 
-    if string.lower(color) == 'blue' then rgb = { 0, 0, 255 }
-    elseif string.lower(color) == 'red' then rgb = { 255, 0, 0 }
-    elseif string.lower(color) == 'green' then rgb = { 0, 255, 0 }
-    elseif string.lower(color) == 'white' then rgb = { 255, 255, 255 }
-    elseif string.lower(color) == 'amber' then rgb = { 255, 194, 0}
+    if direction then
+        -- a cone in the direction the light faces, tilted a little down onto the road
+        local dir = GetOffsetFromEntityInWorldCoords(vehicle, direction.x, direction.y, -0.15) - origin
+
+        -- roundness 1.0 = smooth edge; shortcut: cone width, brightness and edge are eyeballed defaults, make them configurable if VCFs need different ones
+        DrawSpotLight(
+            position.x, position.y, position.z,
+            dir.x, dir.y, dir.z,
+            rgb[1], rgb[2], rgb[3],
+            -- falloff 4: an even spread; 15 put most light on the car itself and cut off a few metres out
+            range, intensity * 0.25, 1.0, 70.0, 4.0
+        )
+        return
     end
 
-    -- draw the light
+    -- draw the light all around
     DrawLightWithRangeAndShadow(
         position.x, position.y, position.z,
         rgb[1], rgb[2], rgb[3],
@@ -355,28 +399,28 @@ Citizen.CreateThread(function()
                 end
 
                 for extra, info in pairs(data.extras) do
-                    if IsVehicleExtraTurnedOn(vehicle, extra) and info.env_light then
-                        local offset = vector3(info.env_pos.x, info.env_pos.y, info.env_pos.z)
+                    -- the native returns 0 for off, which is truthy in Lua: the reflection would never go out
+                    local extraOn = IsVehicleExtraTurnedOn(vehicle, extra)
+                    if (extraOn == true or extraOn == 1) and info.env_light then
                         local light = {
                             type = 'extra',
                             name = extra
                         }
 
                         -- flash on walls
-                        CreateEnviromentLight(vehicle, light, offset, info.env_color)
+                        CreateEnviromentLight(vehicle, light, info)
                     end
                 end
 
                 for misc, info in pairs(data.miscs) do
                     if IsVehicleMiscTurnedOn(vehicle, misc) and info.env_light then
-                        local offset = vector3(info.env_pos.x, info.env_pos.y, info.env_pos.z)
                         local light = {
                             type = 'misc',
                             name = ConvertMiscIdToName(misc)
                         }
 
                         -- flash on walls
-                        CreateEnviromentLight(vehicle, light, offset, info.env_color)
+                        CreateEnviromentLight(vehicle, light, info)
                     end
                 end
             end

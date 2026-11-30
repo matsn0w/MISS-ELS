@@ -66,6 +66,7 @@ Example configuration:
     <Extra07 AllowEnvLight="true" Color="red" />
     <Extra08 AllowEnvLight="true" Color="red" />
     <Extra09 AllowEnvLight="true" Color="red" OffsetX="0.40" OffsetY="-0.80" OffsetZ="0.40" />
+    <Extra10 AllowEnvLight="true" Color="blue" Direction="front" />
     <Extra11 AllowEnvLight="false" />
     <Extra12 />
 </EOVERRIDE>
@@ -77,7 +78,9 @@ Options:
 | ------------------------- | ------- | ---------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | AllowEnvLight             | boolean | `true`, `false`                          | `false` | Whether environment lights are enabled or not. This is better known as 'flashing on the walls'.                                                                           |
 | Color                     | string  | `red`, `green`, `blue`, `white`, `amber` | `red`   | Specifies the color of environment lights (reflections). Should be set when AllowEnvLight is set to true.                                                                 |
-| OffsetX, OffsetY, OffsetZ | float   | a positive or negative decimal number    | `0.0`   | Optionally specifies an offset for the environment light on the x, y or z-axis, relative to the origin of the light source. This will 'move' the reflection of the light. |
+| OffsetX, OffsetY, OffsetZ | float   | a positive or negative decimal number    | `0.0`   | Optionally specifies an offset for the environment light on the x, y or z-axis, relative to the origin of the light source and the vehicle (x is right, y is forward, z is up). This will 'move' the reflection of the light. |
+| Direction                 | string  | `front`, `rear`, `left`, `right`         | -       | Optionally makes the reflection shine in one direction, relative to the vehicle, instead of all around. Use it for lights that face one way, like grille lights or the sides of a rotating beacon. |
+| PositionX, PositionY, PositionZ | float | a positive or negative decimal number | - | Optionally specifies where the lamp is, in metres from the centre of the vehicle (x is right, y is forward, z is up). The reflection starts there instead of at the extra or misc on the model. Use it when the reflection appears in the wrong place: some models attach their lights far from where they are drawn. Without it, MISS-ELS keeps the reflection within the vehicle's outline. |
 
 ## Static extras and miscs: `STATIC`
 
