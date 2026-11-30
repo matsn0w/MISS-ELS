@@ -30,7 +30,6 @@
 	<!-- SOUNDS & SIREN CONFIG -->
 	<SOUNDS>
 		<MainHorn AudioString="SIRENS_AIRHORN" />
-		<NineMode AllowUse="false" />
 		<SrnTone1 AllowUse="true" AudioString="VEHICLES_HORNS_SIREN_1" />
 		<SrnTone2 AllowUse="true" AudioString="VEHICLES_HORNS_SIREN_2" />
 		<SrnTone3 AllowUse="true" AudioString="VEHICLES_HORNS_POLICE_WARNING" />

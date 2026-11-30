@@ -30,7 +30,6 @@
 	<!-- SOUNDS & SIREN CONFIG -->
 	<SOUNDS>
 		<MainHorn AllowUse="true" AudioString="SIRENS_AIRHORN" />
-		<NineMode AllowUse="false" />
 		<SrnTone1 AllowUse="true" AudioString="SIREN_CHARLIE" SoundSet="DLC_WMSIRENS_SOUNDSET" />
 		<SrnTone2 AllowUse="true" AudioString="SIREN_DELTA" SoundSet="DLC_WMSIRENS_SOUNDSET" />
 		<SrnTone3 AllowUse="true" AudioString="SIREN_ECHO" SoundSet="DLC_WMSIRENS_SOUNDSET" />
