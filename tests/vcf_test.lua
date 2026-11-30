@@ -191,6 +191,9 @@ Test('a reflection can point in one direction, relative to the vehicle', functio
             <Extra03 AllowEnvLight="true" />
             <Extra04 AllowEnvLight="true" Direction="up" />
             <Extra05 Direction="rear" />
+            <Extra06 AllowEnvLight="true" Direction="Rotate" RotateWith="siren19" />
+            <Extra07 AllowEnvLight="true" Direction="rotate" RotationSpeed="90" />
+            <Extra08 AllowEnvLight="true" Direction="rotate" RotationSpeed="fast" />
         </EOVERRIDE>
     ]]))
 
@@ -199,8 +202,15 @@ Test('a reflection can point in one direction, relative to the vehicle', functio
     Eq(vcf.extras[3].env_dir, nil, 'no Direction: round reflection')
     Eq(vcf.extras[4].env_dir, nil, 'unknown Direction falls back to round')
     Eq(vcf.extras[5].env_dir, nil, 'no reflection without AllowEnvLight')
-    Eq(#problems, 1, table.concat(problems, '; '))
+    Eq(vcf.extras[6].env_rotate, true, 'rotate: a turning cone')
+    Eq(vcf.extras[6].env_rotate_with, 'siren19', 'follows a bone the game turns')
+    Eq(vcf.extras[6].env_rotate_rpm, 140, 'default speed: an old roof beacon')
+    Eq(vcf.extras[7].env_rotate_rpm, 90, 'own speed in turns per minute')
+    Eq(vcf.extras[8].env_rotate_rpm, 140, 'an invalid speed falls back to the default')
+    Eq(vcf.extras[1].env_rotate, nil, 'a fixed direction does not turn')
+    Eq(#problems, 2, table.concat(problems, '; '))
     assert(problems[1]:find('Extra04') and problems[1]:find('"up"'), problems[1])
+    assert(problems[2]:find('Extra08') and problems[2]:find('RotationSpeed'), problems[2])
 end)
 
 Test('a reflection can start at the lamp position from the VCF', function()

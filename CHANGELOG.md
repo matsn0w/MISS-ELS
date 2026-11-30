@@ -20,6 +20,7 @@ Requires OneSync. See [Upgrading from 2.x to 3.0](docs/upgrading-to-v3.md).
 - The siren works with every light stage that has `IsEmergency`, not just stage 1
 - Removed nine mode (#175)
 - Reflections look more realistic: they light the road, can shine in one direction (`Direction`) and can start at the lamp (`PositionX/Y/Z`)
+- Reflections can turn like a rotating beacon (`Direction="rotate"`, `RotationSpeed`), also in step with a reflector the game turns (`RotateWith`)
 
 ## v2.2.1
 

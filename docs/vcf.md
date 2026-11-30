@@ -79,8 +79,40 @@ Options:
 | AllowEnvLight             | boolean | `true`, `false`                          | `false` | Whether environment lights are enabled or not. This is better known as 'flashing on the walls'.                                                                           |
 | Color                     | string  | `red`, `green`, `blue`, `white`, `amber` | `red`   | Specifies the color of environment lights (reflections). Should be set when AllowEnvLight is set to true.                                                                 |
 | OffsetX, OffsetY, OffsetZ | float   | a positive or negative decimal number    | `0.0`   | Optionally specifies an offset for the environment light on the x, y or z-axis, relative to the origin of the light source and the vehicle (x is right, y is forward, z is up). This will 'move' the reflection of the light. |
-| Direction                 | string  | `front`, `rear`, `left`, `right`         | -       | Optionally makes the reflection shine in one direction, relative to the vehicle, instead of all around. Use it for lights that face one way, like grille lights or the sides of a rotating beacon. |
+| Direction                 | string  | `front`, `rear`, `left`, `right`, `rotate` | -     | Optionally makes the reflection shine in one direction, relative to the vehicle, instead of all around. Use it for lights that face one way, like grille lights or the sides of a rotating beacon. `rotate` turns the reflection around, for a rotating beacon that is a single light. |
 | PositionX, PositionY, PositionZ | float | a positive or negative decimal number | - | Optionally specifies where the lamp is, in metres from the centre of the vehicle (x is right, y is forward, z is up). The reflection starts there instead of at the extra or misc on the model. Use it when the reflection appears in the wrong place: some models attach their lights far from where they are drawn. Without it, MISS-ELS keeps the reflection within the vehicle's outline. |
+| RotateWith                | string  | a bone name, like `siren19`              | -       | Optionally makes a `rotate` reflection follow a bone the game turns, so the beam points where the reflector in the light points. This also needs a change in `carcols.meta`, see [Rotating beacons](#rotating-beacons). |
+| RotationSpeed             | float   | turns per minute, above 0                | `140`   | Optionally sets how fast a `rotate` reflection turns. Not used with `RotateWith`: the game sets the speed there. |
+
+### Rotating beacons
+
+A rotating beacon can be one light whose reflection turns around: give it `Direction="rotate"` and, if you like, a `RotationSpeed`. MISS-ELS turns the reflection; nothing else is needed.
+
+Some models have a reflector inside the beacon that the game can turn, on a siren bone (`siren1` to `siren20`). To make the reflection turn with it:
+
+1. In the vehicle's `carcols.meta`, in its siren settings, set `rotate` to `true` for that siren and give its `rotation` a `speed` and a `sequencer` that is always on (`4294967295`). Set `light` to `false`, so the game draws no light of its own next to the reflection of MISS-ELS.
+2. In the vehicle's `carvariations.meta`, point `sirenSettings` to the `id` of those siren settings.
+3. In the VCF, give the beacon's light `Direction="rotate" RotateWith="siren19"` (the bone of the reflector), and keep the light on during the stage, e.g. `<Stage Number="1" Extras="1" />`.
+
+The game turns the reflector while an emergency stage is on (MISS-ELS switches the game's siren on for it), and the reflection follows the reflector, for every player. Restart the server after changing the `.meta` files: players load them when they connect.
+
+```xml
+<Item> <!-- siren19 in carcols.meta -->
+    <rotation>
+        <delta value="0.00000000" />
+        <start value="0.00000000" />
+        <speed value="1.00000000" />
+        <sequencer value="4294967295" />
+        <multiples value="1" />
+        <direction value="false" />
+        <syncToBpm value="true" />
+    </rotation>
+    <!-- flashiness, corona, color, intensity, ... -->
+    <rotate value="true" />
+    <flash value="false" />
+    <light value="false" />
+</Item>
+```
 
 ## Static extras and miscs: `STATIC`
 

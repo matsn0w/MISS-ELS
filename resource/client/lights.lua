@@ -294,6 +294,20 @@ local function CreateEnviromentLight(vehicle, light, info)
     -- everything is relative to the vehicle, so it turns with it
     local at = EnvLightPosition(vehicle, light, info)
     local direction = info.env_dir
+    if info.env_rotate then
+        -- a rotating beacon on the synced clock, clockwise seen from above, starting at the front
+        local turn = 60000 / info.env_rotate_rpm
+        local angle = (GetNetworkTimeAccurate() % turn) / turn * 2 * math.pi
+        direction = { x = math.sin(angle), y = math.cos(angle) }
+
+        -- RotateWith="siren19": follow the reflector the game turns (carcols.meta), so the beam matches the lamp
+        -- (GetEntityBoneObjectRotation doesn't exist on every game build: the world rotation minus the vehicle's heading instead)
+        local bone = info.env_rotate_with and GetEntityBoneIndexByName(vehicle, info.env_rotate_with) or -1
+        if bone ~= -1 and GetEntityBoneRotation then
+            local yaw = math.rad(GetEntityBoneRotation(vehicle, bone).z - GetEntityHeading(vehicle))
+            direction = { x = -math.sin(yaw), y = math.cos(yaw) }
+        end
+    end
     -- start a cone 30 cm out from the lamp, so it doesn't flood the vehicle's own roof or bumper at point-blank range
     if direction then at = at + vector3(direction.x * 0.3, direction.y * 0.3, 0.0) end
     local position = GetOffsetFromEntityInWorldCoords(vehicle, at.x, at.y, at.z)

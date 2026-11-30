@@ -23,6 +23,12 @@ local function light(attr)
     return {
         -- nil: a round reflection all around the light, as in 2.x
         env_dir = envLight and attr.Direction and DIRECTIONS[attr.Direction:lower()] or nil,
+        -- Direction="rotate": a cone that turns around, like a rotating beacon
+        env_rotate = envLight and attr.Direction ~= nil and attr.Direction:lower() == 'rotate' or nil,
+        -- the model bone a rotating reflection follows, e.g. a siren bone the game turns
+        env_rotate_with = envLight and attr.RotateWith or nil,
+        -- turns per minute of a rotating reflection; 140 is an old roof beacon
+        env_rotate_rpm = envLight and (tonumber(attr.RotationSpeed) or 0) > 0 and tonumber(attr.RotationSpeed) or 140,
         -- older VCFs don't have IsElsControlled, so default to true
         enabled = attr.IsElsControlled ~= 'false',
         env_light = envLight,
@@ -143,8 +149,8 @@ function Vcf.parse(xml)
                     vcf[kind .. 's'][id] = light(elem.attr)
 
                     local direction = elem.attr.Direction
-                    if direction and not DIRECTIONS[direction:lower()] then
-                        problem('EOVERRIDE: <' .. elem.name .. '> has an unknown Direction "' .. direction .. '", use front, rear, left or right')
+                    if direction and not DIRECTIONS[direction:lower()] and direction:lower() ~= 'rotate' then
+                        problem('EOVERRIDE: <' .. elem.name .. '> has an unknown Direction "' .. direction .. '", use front, rear, left, right or rotate')
                     end
 
                     for _, axis in ipairs({ 'PositionX', 'PositionY', 'PositionZ', 'OffsetX', 'OffsetY', 'OffsetZ' }) do
@@ -152,6 +158,11 @@ function Vcf.parse(xml)
                         if value and not tonumber(value) then
                             problem('EOVERRIDE: <' .. elem.name .. '> ' .. axis .. ' must be a number, got "' .. value .. '"')
                         end
+                    end
+
+                    local speed = elem.attr.RotationSpeed
+                    if speed and not ((tonumber(speed) or 0) > 0) then
+                        problem('EOVERRIDE: <' .. elem.name .. '> RotationSpeed must be a number of turns per minute above 0, got "' .. speed .. '"')
                     end
                 end
             end
