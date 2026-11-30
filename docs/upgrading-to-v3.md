@@ -24,7 +24,7 @@ Everything below is optional.
 - Q, K and L work as before. VCFs can now have up to 10 light stages; players bind stages 4 to 10 themselves (*Settings → Key Bindings → FiveM*).
 - The flashing high beam switch in the vehicle menu (U) now applies for everyone, not just the driver, and overrides the VCF: switched on, the high beams also flash in stages without `FlashHighBeam`.
 - The warning beep is only heard inside the vehicle by default, and sounds in step with the flashes.
-- The siren works with any light stage that has `IsEmergency` (the default), not just the primary lights. Set `IsEmergency="false"` on stages that shouldn't allow it.
+- The siren works with any light stage that has `IsEmergency` (the default), not just light stage 1. Set `IsEmergency="false"` on stages that shouldn't allow it.
 
 **`config.lua`** (copy from `config.example.lua` if you want them)
 

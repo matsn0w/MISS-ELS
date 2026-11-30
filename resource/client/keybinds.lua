@@ -6,10 +6,10 @@ RegisterKeyMapping('MISS-ELS:toggle-indicator-hazard', 'Toggle hazard lights', '
 RegisterKeyMapping('MISS-ELS:toggle-indicator-left', 'Toggle left indicator', 'KEYBOARD', 'LEFT')
 RegisterKeyMapping('MISS-ELS:toggle-indicator-right', 'Toggle right indicator', 'KEYBOARD', 'RIGHT')
 
--- light stages
-RegisterKeyMapping('MISS-ELS:toggle-stage-primary', 'Toggle primary lights', 'KEYBOARD', 'Q')
-RegisterKeyMapping('MISS-ELS:toggle-stage-secondary', 'Toggle secondary lights', 'KEYBOARD', 'K')
-RegisterKeyMapping('MISS-ELS:toggle-stage-warning', 'Toggle warning lights', 'KEYBOARD', 'L')
+-- light stages 1-3 keep their 2.x command names, so players' own key bindings keep working
+RegisterKeyMapping('MISS-ELS:toggle-stage-primary', 'Toggle light stage 1', 'KEYBOARD', 'Q')
+RegisterKeyMapping('MISS-ELS:toggle-stage-secondary', 'Toggle light stage 2', 'KEYBOARD', 'K')
+RegisterKeyMapping('MISS-ELS:toggle-stage-warning', 'Toggle light stage 3', 'KEYBOARD', 'L')
 
 -- extra light stages for VCFs that define them; no default key, players bind them in the FiveM settings (#202)
 for number = 4, 10 do

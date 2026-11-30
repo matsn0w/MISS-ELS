@@ -46,8 +46,8 @@ Config.WarningBeepDuration = 2.0
 -- otherwise people outside hear it too, fading out over this many meters
 Config.WarningBeepRange = 0.0
 
--- Enables controller support for controlling the primary light stage and the sirens
--- DPAD_LEFT = toggle primary lights
+-- Enables controller support for controlling light stage 1 and the sirens
+-- DPAD_LEFT = toggle light stage 1
 -- DPAD_DOWN = toggle siren 1
 -- B = activate next siren
 Config.ControllerSupport = true
