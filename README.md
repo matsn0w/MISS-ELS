@@ -32,6 +32,10 @@ Furthermore...
 - [Exports and a synced state](docs/api.md) for HUDs, AI vehicles and other resources
 - ...
 
+## 🖥️ Looking for a HUD?
+
+Check out [MISS-ELS-UI](https://github.com/JustinRijsdijk/MISS-ELS-UI) by [@JustinRijsdijk](https://github.com/JustinRijsdijk): a HUD and control panel for MISS-ELS. It shows the light stages, siren, high beams and indicators of your vehicle, lets you switch them with the mouse, and comes with swappable themes.
+
 ## 🧩 Requirements
 
 You need to have the following resources installed on your server:
