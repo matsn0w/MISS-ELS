@@ -7,7 +7,7 @@ MISS-ELS keeps the state of every ELS vehicle in a replicated [state bag](https:
     stages = { false, true, false }, -- light stages 1 to 10, as many as the VCF has
     siren = 0,          -- 0 = off, 1-4 = siren tone
     horn = false,
-    highBeam = true,    -- flashing high beams switched on in the vehicle menu
+    highBeam = nil,     -- the vehicle menu's flashing high beams switch: true/false overrides the VCF, nil follows it
 }
 ```
 

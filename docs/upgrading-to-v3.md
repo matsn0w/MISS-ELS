@@ -17,7 +17,7 @@ Nothing. Everything below is optional.
 
 - Lights, sirens and the horn are synced for everyone nearby: every player sees the same flash at the same moment, including players who arrive later or sit in someone else's vehicle.
 - Q, K and L work as before. VCFs can now have up to 10 light stages; players bind stages 4 to 10 themselves (*Settings → Key Bindings → FiveM*).
-- The flashing high beam switch in the vehicle menu (U) now applies for everyone, not just the driver.
+- The flashing high beam switch in the vehicle menu (U) now applies for everyone, not just the driver, and overrides the VCF: switched on, the high beams also flash in stages without `FlashHighBeam`.
 - The warning beep is only heard inside the vehicle by default.
 
 **`config.lua`** (copy from `config.example.lua` if you want them)

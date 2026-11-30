@@ -77,6 +77,11 @@ Test('highBeamOn flashes only while a stage with FlashHighBeam is active', funct
     Eq(Pattern.highBeamOn(vcf, { true }, 1100), true, 'next cycle')
     Eq(Pattern.highBeamOn(vcf, { false, true, true }, 100), nil, 'stages without high beams')
     Eq(Pattern.highBeamOn(vcf, {}, 100), nil, 'nothing on')
+
+    -- the menu switch overrides the VCF both ways
+    Eq(Pattern.highBeamOn(vcf, { false, true }, 100, true), true, 'switched on for a stage without high beams')
+    Eq(Pattern.highBeamOn(vcf, { true }, 100, false), nil, 'switched off for a stage with high beams')
+    Eq(Pattern.highBeamOn(vcf, {}, 100, true), nil, 'switched on, but no stage on')
 end)
 
 Test('anyStageOn', function()

@@ -8,7 +8,8 @@ local function wanted(value, current)
 end
 
 function ElsState.default()
-    return { stages = {}, siren = 0, horn = false, highBeam = true }
+    -- highBeam nil: the flashing high beams follow the VCF until the player flips the menu switch
+    return { stages = {}, siren = 0, horn = false, highBeam = nil }
 end
 
 --- Apply a client's requested changes to the current state. Anything invalid is ignored.
@@ -44,8 +45,10 @@ function ElsState.apply(current, changes, vcf, sirenAlwaysAllowed)
         end
     end
 
-    local highBeam = wanted(changes.highBeam, state.highBeam)
-    if highBeam ~= nil then state.highBeam = highBeam end
+    -- the switch overrides the VCF either way, so 'toggle' flips what the player sees in the menu now
+    local highBeam = changes.highBeam
+    if highBeam == 'toggle' then highBeam = not Pattern.highBeamSwitch(vcf, state.stages, state.highBeam) end
+    if type(highBeam) == 'boolean' then state.highBeam = highBeam end
 
     if type(changes.horn) == 'boolean' then
         local horn = vcf.sounds.mainHorn

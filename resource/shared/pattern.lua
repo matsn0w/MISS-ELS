@@ -43,16 +43,25 @@ function Pattern.litLights(vcf, stagesOn, now)
     return extras, miscs
 end
 
---- Whether the high beams should be lit at time `now`: nil when no active stage has FlashHighBeam,
---- otherwise 500ms on, 500ms off on the same synced clock as the patterns
-function Pattern.highBeamOn(vcf, stagesOn, now)
+--- The flashing high beams switch in the vehicle menu: the player's choice when they made one,
+--- otherwise whether an active stage has FlashHighBeam in the VCF
+--- @param switch boolean|nil the synced choice (state.highBeam), nil to follow the VCF
+function Pattern.highBeamSwitch(vcf, stagesOn, switch)
+    if switch ~= nil then return switch end
+
     for number, stage in ipairs(vcf.stages) do
-        if stagesOn[number] and stage.flashHighBeam then
-            return now % 1000 < 500
-        end
+        if stagesOn[number] and stage.flashHighBeam then return true end
     end
 
-    return nil
+    return false
+end
+
+--- Whether the high beams should be lit at time `now`: nil when they don't flash (no stage on, or the switch is off),
+--- otherwise 500ms on, 500ms off on the same synced clock as the patterns
+function Pattern.highBeamOn(vcf, stagesOn, now, switch)
+    if not Pattern.anyStageOn(stagesOn) or not Pattern.highBeamSwitch(vcf, stagesOn, switch) then return nil end
+
+    return now % 1000 < 500
 end
 
 --- All extras and miscs that any stage of a VCF switches

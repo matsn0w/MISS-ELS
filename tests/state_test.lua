@@ -94,12 +94,17 @@ Test('toggle flips the current value, so quick key presses never act on stale st
     Eq(state.stages[1], false, 'second press')
 end)
 
-Test('flashing high beams are on by default and can be toggled', function()
+Test('flashing high beams follow the VCF until the menu switch overrides them', function()
     local state = ElsState.apply(nil, {}, vcf, false)
-    Eq(state.highBeam, true, 'default')
+    Eq(state.highBeam, nil, 'default: follow the VCF')
 
+    -- Example.xml: stage 1 has FlashHighBeam, stage 3 doesn't
+    state = ElsState.apply(state, { stages = { [3] = true } }, vcf, false)
     state = ElsState.apply(state, { highBeam = 'toggle' }, vcf, false)
-    Eq(state.highBeam, false, 'toggled off')
+    Eq(state.highBeam, true, 'toggled on during a stage without FlashHighBeam')
+
+    state = ElsState.apply(on(1), { highBeam = 'toggle' }, vcf, false)
+    Eq(state.highBeam, false, 'toggled off during a stage with FlashHighBeam')
 
     state = ElsState.apply(state, { highBeam = true }, vcf, false)
     Eq(state.highBeam, true, 'set on')

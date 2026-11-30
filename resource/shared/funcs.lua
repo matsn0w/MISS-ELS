@@ -61,7 +61,7 @@ function AddVehicleToTable(vehicle)
         forced = {}, -- statics a stage turned on -> the player's setting to restore afterwards
         siren = 0,
         sound = nil,
-        highBeamEnabled = true,
+        highBeamSwitch = nil, -- the menu's flashing high beams switch, nil follows the VCF
     }
 end
 
