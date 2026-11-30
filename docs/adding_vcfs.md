@@ -4,8 +4,8 @@ In order to 'install' a new VCF for a vehicle, you have to perform some steps. D
 
 1. Make sure the vehicle has some extras to work with
 2. Create a new VCF, either by using [the Configurator](https://matsn0w.github.io/MISS-ELS/configurator) or by writing it yourself
-3. Save the file in `.../your resource/xmlFiles/`, make sure it is an `.xml` file
-4. Restart the MISS ELS resource if it was currently running
+3. Save the file in `.../your resource/xmlFiles/` and name it after the vehicle's spawn name, e.g. `police3.xml`: that's how MISS-ELS finds the vehicle
+4. Restart the MISS ELS resource if it was currently running, and check the server console: it reports mistakes in your VCFs
 
 That's it!
 

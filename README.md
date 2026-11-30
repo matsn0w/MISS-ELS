@@ -17,7 +17,7 @@ MISS ELS is very different compared to most other ELS resources! These are some 
 - Fully customizable light patterns
 - Support for up to 38 independent light sources (12 extras + 26 miscs)
 - Use native game sirens or your own with [WMServerSirens](https://github.com/Walsheyy/WMServerSirens) or [SirenSharp](https://github.com/BJDubb/SirenSharp)
-- Optional light reflections around the vehicle
+- Realistic light reflections that light up the road, including rotating beacons
 - [A VCF configuration wizard](https://matsn0w.github.io/MISS-ELS) to make your life easier
 
 Furthermore...

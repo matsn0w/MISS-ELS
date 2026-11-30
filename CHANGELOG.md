@@ -21,6 +21,12 @@ Requires OneSync. See [Upgrading from 2.x to 3.0](docs/upgrading-to-v3.md).
 - Removed nine mode (#175)
 - Reflections look more realistic: they light the road, can shine in one direction (`Direction`) and can start at the lamp (`PositionX/Y/Z`)
 - Reflections can turn like a rotating beacon (`Direction="rotate"`, `RotationSpeed`), also in step with a reflector the game turns (`RotateWith`)
+- The warning beep sounds in step with the flashes
+
+### Configurator
+
+- New design for v3, with an easy and an advanced mode (#203)
+- Writes `<STAGES>`, or the 2.x format for older servers; imports both
 
 ## v2.2.1
 

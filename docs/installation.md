@@ -4,7 +4,7 @@
 
 Please follow these steps to install the resource into your FiveM server:
 
-1. Make sure your server meets all [requirements](../README.md#Requirements)
+1. Make sure your server meets all [requirements](../README.md#-requirements)
 2. Download the [latest release](https://github.com/matsn0w/MISS-ELS/releases/latest)
 3. Create a folder for the resource somewhere, call it anything you like (suggestion: `MISS-ELS`)
 4. Extract the contents of the zip archive into that folder

@@ -11,7 +11,9 @@ A VCF consists of 4 main sections:
 
 All four sections must be present, otherwise the file won't be valid. They live under the main `<vcfroot>` tag. You can use the bare configuration file below to start completely from scratch, or edit one of the configuration examples included in the `xmlFiles` directory.
 
-Alternatively, you can use [this convenient graphical interface](https://matsn0w.github.io/MISS-ELS)! It still writes the 2.x `PATTERN` format, which MISS-ELS 3 reads just fine.
+**Name the file after the vehicle's spawn name**, e.g. `police3.xml`: that's how MISS-ELS finds the vehicle. See [Adding VCF files](adding_vcfs.md).
+
+Alternatively, you can use the [VCF Configurator](https://matsn0w.github.io/MISS-ELS/configurator)! It writes the `STAGES` format, or the 2.x format for servers that aren't on version 3 yet. It doesn't know the reflection options `Direction`, `PositionX/Y/Z`, `RotateWith` and `RotationSpeed` yet: add those by hand afterwards.
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -45,13 +47,13 @@ This section defines the configuration of the extras and miscs that live on the 
 
 These parts are a bit like vehicle modifications (you can often change the look of the wheels for example), but with the difference that they can be enabled or disabled. This means that you can choose whether you want to see it on the vehicle. Normally, these parts are used for optional features like the cupholders in the Blista. A clever guy once came up with the idea of using these to create more dynamic light bars on emergency vehicles. This gives the player much more options and flexibility compared to the native lightbars. Now, advanced configurations with fancy traffic advisors and takedown lights are possible. Nice!
 
-The only limitation is the amount of extras and miscs that can be placed on a vehicle. The game developers limited this to 12 extras (numbered from 1 to 12) and 26 miscs (a-z). This means you can have a maximum of 38 different lights on your vehicle. You can, if you want, combine multiple light sources into one extra or misc. The configuration depends on the vehicle and needs to be set up correctly by it's the author. **This means that every car is unique, and so is the corresponding VCF!**
+The only limitation is the amount of extras and miscs that can be placed on a vehicle. The game developers limited this to 12 extras (numbered from 1 to 12) and 26 miscs (a-z). This means you can have a maximum of 38 different lights on your vehicle. You can, if you want, combine multiple light sources into one extra or misc. The configuration depends on the vehicle and needs to be set up correctly by its author. **This means that every car is unique, and so is the corresponding VCF!**
 
 Using miscs as light source is a little more advanced feature, read more about it [here](miscs.md).
 
 In the `EOVERRIDE` section, you can define the extras and miscs on your vehicle and configure some options for each of them. Consult the author of the vehicle if you are unsure about the layout of the vehicle.
 
-As you can see in the example below, you should define each extra as `ExtraXX` where XX is the ID of the extra. ID's lower than 10 must have a leading 0. Most options are optional and will fall back to a default value when not specified. You can omit an option, but it's totally OK to specify them anyway. See the configuration table for an explanation of each option. Miscs are defined as `MiscX` where X is any letter of the alphabet.
+As you can see in the example below, you should define each extra as `ExtraXX` where XX is the ID of the extra, with a leading 0 below 10 (`Extra01`; MISS-ELS 3 also reads `Extra1`, MISS-ELS 2 doesn't). Most options are optional and will fall back to a default value when not specified. You can omit an option, but it's totally OK to specify them anyway. See the configuration table for an explanation of each option. Miscs are defined as `MiscX` where X is any letter of the alphabet.
 
 You should only define extras and miscs that are controlled by MISS-ELS. MISS-ELS won't touch any others.
 
@@ -77,6 +79,7 @@ Options:
 | Name                      | Type    | Values                                   | Default | Description                                                                                                                                                               |
 | ------------------------- | ------- | ---------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | AllowEnvLight             | boolean | `true`, `false`                          | `false` | Whether environment lights are enabled or not. This is better known as 'flashing on the walls'.                                                                           |
+| IsElsControlled           | boolean | `true`, `false`                          | `true`  | `false`: MISS-ELS doesn't switch this light off when the lights change, e.g. for a light the vehicle or another resource controls. |
 | Color                     | string  | `red`, `green`, `blue`, `white`, `amber` | `red`   | Specifies the color of environment lights (reflections). Should be set when AllowEnvLight is set to true.                                                                 |
 | OffsetX, OffsetY, OffsetZ | float   | a positive or negative decimal number    | `0.0`   | Optionally specifies an offset for the environment light on the x, y or z-axis, relative to the origin of the light source and the vehicle (x is right, y is forward, z is up). This will 'move' the reflection of the light. |
 | Direction                 | string  | `front`, `rear`, `left`, `right`, `rotate` | -     | Optionally makes the reflection shine in one direction, relative to the vehicle, instead of all around. Use it for lights that face one way, like grille lights or the sides of a rotating beacon. `rotate` turns the reflection around, for a rotating beacon that is a single light. |
@@ -142,9 +145,9 @@ Options:
 
 This section defines the sound for each siren on your vehicle. You can enable up to 4 different sirens for each vehicle. Also, you can optionally set a custom horn sound for the vehicle. This can be used to enable an airhorn for example. The `NineMode` setting from 2.x was removed in v3; it is ignored if your VCF still has it.
 
-If you are using custom sirens, such as [WMServerSirens](https://github.com/Walsheyy/WMServerSirens) or [SirenSharp](https://github.com/BJDubb/SirenSharp), you can specify the sound set too. ELS will use the game's native sound effects otherwise. Make sure to include the sound set under `Config.AudioBanks` in order for it to load.
+If you are using custom sirens, such as [WMServerSirens](https://github.com/Walsheyy/WMServerSirens) or [SirenSharp](https://github.com/BJDubb/SirenSharp), you can specify the sound set too. ELS will use the game's native sound effects otherwise. Make sure to add its audio bank to `Config.AudioBanks` in `config.lua`, in order for it to load.
 
-Now, you might ask yourself: how do I know which sounds I can use? Well... it's complicated. There doesn't seem to be an unequivocal answer to that question. You can read [this forum topic](gtaforums.com/topic/795622-audio-for-mods), especially [this comment](https://gtaforums.com/topic/795622-audio-for-mods/?do=findComment&comment=1068658778) for some guidelines.
+Now, you might ask yourself: how do I know which sounds I can use? Well... it's complicated. There doesn't seem to be an unequivocal answer to that question. You can read [this forum topic](https://gtaforums.com/topic/795622-audio-for-mods), especially [this comment](https://gtaforums.com/topic/795622-audio-for-mods/?do=findComment&comment=1068658778) for some guidelines.
 
 _Note that you can use WMServerSirens and native game sounds mixed together (do not specify a SoundSet to use a native game sound)._
 
@@ -177,9 +180,9 @@ Options:
 **MainHorn**:
 | Name | Type | Values | Default | Description |
 | ----------- | ------- | ------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AllowUse | boolean | `true`, `false` | `false` | Whether the custom horn is enabled or not. The game's horn for the vehicle will be used (different depending on the `vehicles.meta` entry for it). |
+| AllowUse | boolean | `true`, `false` | `false` | Whether the custom horn is enabled. When it's off, the vehicle uses its normal horn (set in its `vehicles.meta` entry). |
 | AudioString | string | name hash of sound to use | `SIRENS_AIRHORN` | The name of an audio to play. Must be compatible with the [`PLAY_SOUND_FROM_ENTITY`](https://docs.fivem.net/natives/?_0xE65F427EB70AB1ED) native. |
-| SoundSet | string | name of sound bank to use | - | The name of the sound set if using WMServerSirens. |
+| SoundSet | string | name of sound set to use | - | The name of the sound set for custom sirens (WMServerSirens, SirenSharp). |
 | InterruptSiren | boolean | `true`, `false` | `false` | Whether the horn silences the siren while it sounds, like an air horn in some countries. |
 
 **SrnTone1-4**:
@@ -188,74 +191,13 @@ Options:
 | ----------- | ------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | AllowUse    | boolean | `true`, `false`           | `false` | Whether the siren is enabled or not.                                                                                                              |
 | AudioString | string  | name hash of sound to use | -       | The name of an audio to play. Must be compatible with the [`PLAY_SOUND_FROM_ENTITY`](https://docs.fivem.net/natives/?_0xE65F427EB70AB1ED) native. |
-| SoundSet    | string  | name of sound bank to use | -       | The name of the sound set if using WMServerSirens.                                                                                                |
+| SoundSet    | string  | name of sound set to use | -       | The name of the sound set for custom sirens (WMServerSirens, SirenSharp).                                                                                                |
 
-## Patterns: `PATTERN`
+## Light stages: `STAGES`
 
-This section explains how to create a nice lighting pattern for the vehicle. There are three light stages that you can use: primary, secondary and 'rear reds' (also known as 'warning'). Each pattern goes into it's own section as you can see in the example below.
+You can define up to 10 light stages. Stages 1 to 3 are on Q, K and L; players bind stages 4 to 10 themselves in the FiveM key settings (*Settings → Key Bindings → FiveM*).
 
-Each pattern consists of one or more 'flashes'. For each flash, you can define how long it will be active and which extras light up. You can specify more than one extra per flash. Omitting or leaving the Extras key empty will be handled as 'waiting time'.
-
-The duration is measured in milliseconds. Flashes will be executed by appearance order and the entire pattern will be looped. Separate multiple extras with a comma.
-
-It's recommended to include an 'empty flash' at the bottom of each pattern to make the transition from last to first flash smooth.
-
-### Extra options
-
-You can optionally set `IsEmergency` to `false` if you don't want vehicles to pull over when you have that light stage activated. The siren only works while a stage with `IsEmergency` is on.
-
-Also, you can set `FlashHighBeam` to `true` if you want your head lights to flash every .5 seconds. This is disabled by default. You can tweak the flash intensity in `config.lua`. By default, the intensity is set to `5.0`. The game default is `1.0`. Players can override this per vehicle with the flashing high beams switch in the vehicle menu (U).
-
-Finally, you can toggle `EnableWarningBeep` to `true` to add a subtile warning beep sound to indicate that, for example, your stop sign is turned on. By default, this is `false`. You can tweak the length of the beep by editing `Config.WarningBeepDuration`. The length of the default sound is 2 seconds. If you replace the audio file, make sure to set the duration to the exact length of the beep (or even longer to add a delay). Only people in the vehicle hear the beep, unless you set `Config.WarningBeepRange`. The beep runs on the same clock as the flashes: give the flashes the same length as the beep (2000 ms by default) and the beep sounds every time the lights switch.
-
-Pattern example:
-
-```xml
-<PATTERN>
-    <PRIMARY IsEmergency="true" FlashHighBeam="true" EnableWarningBeep="true">
-        <Flash Duration="50" Extras="1,4" />
-        <Flash Duration="50" />
-        <Flash Duration="150" Extras="1,4" />
-        <Flash Duration="50" />
-        <Flash Duration="50" Extras="2,3" />
-        <Flash Duration="50" />
-        <Flash Duration="150" Extras="2,3" />
-        <Flash Duration="50" />
-    </PRIMARY>
-
-    <SECONDARY>
-        <Flash Duration="50" Extras="5" />
-        <Flash Duration="50" Extras="" />
-        <Flash Duration="150" Extras="5" />
-        <Flash Duration="50" Extras="" />
-        <Flash Duration="50" Extras="6" />
-        <Flash Duration="50" Extras="" />
-        <Flash Duration="150" Extras="6" />
-        <Flash Duration="50" Extras="" />
-    </SECONDARY>
-
-    <REARREDS IsEmergency="false" FlashHighBeam="false" EnableWarningBeep="false">
-        <Flash Duration="1000" Extras="8" />
-        <Flash Duration="250" />
-        <Flash Duration="1000" Extras="7" />
-        <Flash Duration="250" />
-    </REARREDS>
-</PATTERN>
-```
-
-The `PATTERN` format keeps working in v3: `PRIMARY` is light stage 1 (Q), `REARREDS` stage 2 (K) and `SECONDARY` stage 3 (L). For more stages, patterns that run at the same time or lights that stay on, use `STAGES` instead.
-
-## Light stages: `STAGES` (v3)
-
-`STAGES` replaces `PATTERN` (use one of the two, not both). You can define up to 10 light stages. Stages 1 to 3 are on Q, K and L; players can bind stages 4 to 10 themselves in the FiveM key settings (*Settings → Key Bindings → FiveM*). The siren works while a stage with `IsEmergency="true"` (the default) is on, and stops when the last one goes off.
-
-Each `Stage` has:
-
-- `Number` (required): 1 to 10.
-- `Name`: shown in messages, e.g. `Front`.
-- `IsEmergency`, `FlashHighBeam` and `EnableWarningBeep`: the same options as in `PATTERN` (see above).
-- `Extras` and `Miscs`: lights that stay on for as long as the stage is on, e.g. a control panel or a takedown light.
-- One or more `Pattern` elements with `Flash` elements, as in `PATTERN`. All patterns of a stage run at the same time, so the front and the rear of a vehicle can each have their own rhythm, on one key.
+Each stage has one or more patterns. A pattern is a list of flashes: a `Flash` lights the `Extras` and `Miscs` you list (separated by commas) for `Duration` milliseconds, and a flash without lights is a pause. The pattern loops. All patterns of a stage run at the same time, so the front and the rear of a vehicle can each have their own rhythm, on one key. Every player sees the same flash at the same moment.
 
 ```xml
 <STAGES>
@@ -281,4 +223,40 @@ Each `Stage` has:
 
     <Stage Number="4" Name="Scene lights" IsEmergency="false" Extras="9,10" />
 </STAGES>
+```
+
+Options:
+
+| Name              | Type    | Default   | Description |
+| ----------------- | ------- | --------- | ----------- |
+| Number            | number  | -         | Required: 1 to 10. |
+| Name              | string  | `Stage X` | A name for the stage, used in messages in the server console. |
+| IsEmergency       | boolean | `true`    | While a stage with `IsEmergency` is on, traffic pulls over and the siren can be used. The siren stops when the last one goes off. |
+| FlashHighBeam     | boolean | `false`   | The high beams flash every 0.5 seconds while the stage is on. `Config.HighBeamIntensity` sets how bright (`5.0`; the game's own is `1.0`). Players can switch this per vehicle in the vehicle menu (`U`). |
+| EnableWarningBeep | boolean | `false`   | A warning beep sounds while the stage is on, e.g. for a stop sign. It repeats every `Config.WarningBeepDuration` seconds (the length of the sound, 2 seconds by default) on the same clock as the flashes, so flashes of 1000 or 2000 ms switch together with the beep. Only people in the vehicle hear it, unless you set `Config.WarningBeepRange`. |
+| Extras, Miscs     | list    | -         | Lights that stay on for as long as the stage is on, e.g. a control panel or a takedown light. A static used here goes back to the player's own setting when the stage turns off. |
+
+## 2.x format: `PATTERN`
+
+VCFs made for MISS-ELS 2 use a `PATTERN` section with three patterns, and keep working in version 3: `PRIMARY` is light stage 1 (Q), `REARREDS` stage 2 (K) and `SECONDARY` stage 3 (L). Each takes the same `IsEmergency`, `FlashHighBeam` and `EnableWarningBeep` options as a stage, and the same `Flash` elements. Use either `PATTERN` or `STAGES`, not both; for more stages, several patterns at once or lights that stay on, use `STAGES`.
+
+```xml
+<PATTERN>
+    <PRIMARY IsEmergency="true" FlashHighBeam="true">
+        <Flash Duration="50" Extras="1,4" />
+        <Flash Duration="50" />
+        <Flash Duration="50" Extras="2,3" />
+        <Flash Duration="50" />
+    </PRIMARY>
+
+    <SECONDARY>
+        <Flash Duration="400" Extras="5" />
+        <Flash Duration="400" Extras="6" />
+    </SECONDARY>
+
+    <REARREDS IsEmergency="false" EnableWarningBeep="true">
+        <Flash Duration="1000" Extras="7" />
+        <Flash Duration="1000" Extras="8" />
+    </REARREDS>
+</PATTERN>
 ```

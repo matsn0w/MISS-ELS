@@ -2,155 +2,46 @@
 
 ## 1. Why don't other cars pull over?
 
-You have to set a `sirenSetting` in a `carvariations.meta` file. This will make the game think your vehicle has a 'siren'. Also make sure the vehicle has the flag `FLAG_EMERGENCY_SERVICE` or `FLAG_LAW_ENFORCEMENT` in the `vehicles.meta`. The ELS will trigger the emergency state when you toggle the sirens, and BOOM! They move over!
+The game has to treat the vehicle as an emergency vehicle:
 
-See [#2](#2-why-are-my-tail-lights-flashing)
+- its `vehicles.meta` entry needs the flag `FLAG_EMERGENCY_SERVICE` or `FLAG_LAW_ENFORCEMENT`;
+- its `carvariations.meta` entry needs a `sirenSettings` value (see [#2](#2-why-are-my-tail-lights-or-other-lights-flashing)).
 
-## 2. Why are my tail lights flashing?
+MISS-ELS then switches the game's emergency mode on while a light stage with `IsEmergency` (the default) is on, and traffic moves over.
 
-Same issue as question [#1](#1-why-dont-other-cars-pull-over): you'll have to set a `sirenSetting` in your `carvariations.meta` file.
+## 2. Why are my tail lights (or other lights) flashing?
 
-The flashing taillights are a default GTA behaviour. You can get rid of it by changing the `carvariations.meta` entry for the emergency vehicle. I recoommend setting it to 9, but you can try other values too.
-
-```xml
-<sirenSettings value="9" />
-```
-
-Complete carvariations entry exmaple:
+`sirenSettings` points to siren settings in a `carcols.meta`, and those can flash lights of their own, like the tail lights. MISS-ELS switches the game's siren on during an emergency stage, so they flash along. Point `sirenSettings` to settings that don't, for example `9`:
 
 ```xml
 <Item>
     <modelName>police</modelName>
-
-    <colors>
-        <Item>
-            <indices content="char_array">
-                132
-                132
-                132
-                132
-            </indices>
-
-            <liveries>
-                <Item value="true" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-            </liveries>
-        </Item>
-
-        <Item>
-            <indices content="char_array">
-                132
-                132
-                132
-                132
-            </indices>
-
-            <liveries>
-                <Item value="false" />
-                <Item value="true" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-            </liveries>
-        </Item>
-
-        <Item>
-            <indices content="char_array">
-                132
-                132
-                132
-                132
-            </indices>
-
-            <liveries>
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="true" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-            </liveries>
-        </Item>
-
-        <Item>
-            <indices content="char_array">
-                132
-                132
-                132
-                132
-            </indices>
-
-            <liveries>
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="true" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-            </liveries>
-        </Item>
-
-        <Item>
-            <indices content="char_array">
-                132
-                132
-                132
-                132
-            </indices>
-
-            <liveries>
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="true" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-                <Item value="false" />
-            </liveries>
-        </Item>
-    </colors>
-
-    <kits>
-        <Item>0_default_modkit</Item>
-    </kits>
-
-    <windowsWithExposedEdges />
-
-    <plateProbabilities>
-        <Probabilities />
-    </plateProbabilities>
-
-    <lightSettings value="1" />
+    <!-- colors, kits, ... -->
     <sirenSettings value="9" />
 </Item>
 ```
 
-You can stream this file by specifiying it in your `fxmanifest.lua`:
+Load the `carvariations.meta` from your vehicle resource's `fxmanifest.lua`:
 
 ```lua
 files {
-    'vehicles.meta',
-    'carvariations.meta', --> load the file
-    'handling.meta',
-    'carcols.meta',
+    'carvariations.meta',
 }
 
-data_file 'HANDLING_FILE' 'handling.meta'
-data_file 'VEHICLE_METADATA_FILE' 'vehicles.meta'
-data_file 'CARCOLS_FILE' 'carcols.meta'
-data_file 'VEHICLE_VARIATION_FILE' 'carvariations.meta' --> mark the file as VEHICLE_VARIATION_FILE
+data_file 'VEHICLE_VARIATION_FILE' 'carvariations.meta'
 ```
+
+## 3. My vehicle has no ELS. What's wrong?
+
+- The VCF must be named after the vehicle's spawn name, e.g. `police3.xml`, and be in the `xmlFiles` folder. See [Adding VCF files](adding_vcfs.md).
+- Restart MISS-ELS after adding or changing a VCF.
+- Look at the server console: MISS-ELS reports VCFs it can't read and mistakes in them.
+
+## 4. The reflections are in the wrong place, or too bright
+
+- Some models attach their lights far from where they are drawn. Set `PositionX`, `PositionY` and `PositionZ` on the light to where the lamp is, and `Direction` for lights that face one way. See [the VCF reference](vcf.md#extras-and-miscs-eoverride).
+- `Config.EnvironmentalLights` sets how far and how bright the reflections are. The values of MISS-ELS 2 (`Range = 80.0`, `Intensity = 1.0`) are much too bright for version 3; the defaults are `20.0` and `0.25`.
+
+## 5. How do players use light stages 4 to 10?
+
+They have no default keys. Each player binds them in *Settings → Key Bindings → FiveM*, at "Toggle light stage 4" and so on.
