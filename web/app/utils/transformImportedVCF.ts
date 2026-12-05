@@ -1,8 +1,9 @@
 import type { vcfConfig } from "~/types/vcfConfig";
-import type {
-  Color,
-  letterLightableId,
-  numericalLightableId,
+import {
+  directions,
+  type Color,
+  type letterLightableId,
+  type numericalLightableId,
 } from "~/types/lights";
 import type { soundType } from "~/types/sounds";
 
@@ -62,6 +63,15 @@ export const generateStoreAttributesFromExistingVCF = (data: string) => {
       offsetX: parseOffset(light.getAttribute("OffsetX")),
       offsetY: parseOffset(light.getAttribute("OffsetY")),
       offsetZ: parseOffset(light.getAttribute("OffsetZ")),
+      positionX: parseOptional(light.getAttribute("PositionX")),
+      positionY: parseOptional(light.getAttribute("PositionY")),
+      positionZ: parseOptional(light.getAttribute("PositionZ")),
+      // like the resource: case-insensitive, unknown values are ignored
+      direction: directions.find(
+        (d) => d === light.getAttribute("Direction")?.toLowerCase(),
+      ),
+      rotationSpeed: parseOptional(light.getAttribute("RotationSpeed")),
+      rotateWith: light.getAttribute("RotateWith") || undefined,
     });
   });
 
@@ -245,4 +255,9 @@ const lightId = (
 const parseOffset = (value: string | null) => {
   const number = parseFloat(value ?? "");
   return Number.isNaN(number) ? 0 : number;
+};
+
+const parseOptional = (value: string | null) => {
+  const number = parseFloat(value ?? "");
+  return Number.isNaN(number) ? undefined : number;
 };

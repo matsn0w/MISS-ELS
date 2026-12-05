@@ -824,6 +824,52 @@ test.describe("compatibility with the resource", () => {
       '<Extra01 IsElsControlled="false" AllowEnvLight="true" Color="red" OffsetX="0.5" OffsetZ="-1" />',
     );
   });
+
+  test("direction, lamp position and rotation can be edited in advanced mode", async ({
+    page,
+  }) => {
+    await addExtra(page);
+    await setLightColor(page, 0, "blue");
+    await page.getByLabel("Lamp position Y of extra 1").fill("0");
+    await page.getByLabel("Lamp position Z of extra 1").fill("1.2");
+    await page
+      .getByLabel("Direction of extra 1")
+      .selectOption({ label: "rotate" });
+    await page.getByLabel("Rotation speed of extra 1").fill("90");
+    await page.getByLabel("Rotate with bone of extra 1").fill("siren19");
+
+    expect(await readXml(page)).toContain(
+      '<Extra01 AllowEnvLight="true" Color="blue" Direction="rotate" RotateWith="siren19" RotationSpeed="90" PositionY="0" PositionZ="1.2" />',
+    );
+  });
+
+  test("direction, lamp position and rotation survive an import", async ({
+    page,
+  }) => {
+    await uploadVcf(
+      page,
+      `<vcfroot Description="beacon" Version="3.0.0">
+        <EOVERRIDE>
+          <Extra01 AllowEnvLight="true" Color="blue" Direction="ROTATE" RotateWith="siren19" PositionX="0" PositionY="-0.4" PositionZ="1.1" />
+          <Extra02 AllowEnvLight="true" Color="blue" Direction="front" />
+          <Extra03 AllowEnvLight="true" Color="amber" Direction="rotate" RotationSpeed="60" />
+        </EOVERRIDE>
+        <STATIC /><SOUNDS />
+        <STAGES><Stage Number="1" Extras="1,2,3" /></STAGES>
+      </vcfroot>`,
+    );
+
+    const xml = await readXml(page);
+    expect(xml).toContain(
+      '<Extra01 AllowEnvLight="true" Color="blue" Direction="rotate" RotateWith="siren19" PositionX="0" PositionY="-0.4" PositionZ="1.1" />',
+    );
+    expect(xml).toContain(
+      '<Extra02 AllowEnvLight="true" Color="blue" Direction="front" />',
+    );
+    expect(xml).toContain(
+      '<Extra03 AllowEnvLight="true" Color="amber" Direction="rotate" RotationSpeed="60" />',
+    );
+  });
 });
 
 test.describe("stage numbers", () => {

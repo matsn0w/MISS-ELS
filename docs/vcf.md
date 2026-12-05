@@ -13,7 +13,7 @@ All four sections must be present, otherwise the file won't be valid. They live 
 
 **Name the file after the vehicle's spawn name**, e.g. `police3.xml`: that's how MISS-ELS finds the vehicle. See [Adding VCF files](adding_vcfs.md).
 
-Alternatively, you can use the [VCF Configurator](https://matsn0w.github.io/MISS-ELS/configurator)! It writes the `STAGES` format, or the 2.x format for servers that aren't on version 3 yet. It doesn't know the reflection options `Direction`, `PositionX/Y/Z`, `RotateWith` and `RotationSpeed` yet: add those by hand afterwards.
+Alternatively, you can use the [VCF Configurator](https://matsn0w.github.io/MISS-ELS/configurator)! It writes the `STAGES` format, or the 2.x format for servers that aren't on version 3 yet. Advanced mode also has the reflection options `Direction`, `PositionX/Y/Z`, `RotateWith` and `RotationSpeed`.
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>

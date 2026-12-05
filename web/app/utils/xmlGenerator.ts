@@ -62,6 +62,26 @@ export const generateVcfDocument = (
         const offset = lightable[`offset${axis}`];
         if (offset) el.setAttribute(`Offset${axis}`, String(offset));
       });
+
+      if (lightable.direction)
+        el.setAttribute("Direction", lightable.direction);
+
+      if (lightable.direction === "rotate") {
+        if (lightable.rotateWith) {
+          el.setAttribute("RotateWith", lightable.rotateWith);
+        }
+        if (lightable.rotationSpeed && lightable.rotationSpeed > 0) {
+          el.setAttribute("RotationSpeed", String(lightable.rotationSpeed));
+        }
+      }
+
+      // 0 is a real position (the vehicle's centre), so only unset is left out
+      (["X", "Y", "Z"] as const).forEach((axis) => {
+        const position = lightable[`position${axis}`];
+        if (position != null) {
+          el.setAttribute(`Position${axis}`, String(position));
+        }
+      });
     }
 
     lights.appendChild(el);

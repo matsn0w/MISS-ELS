@@ -24,6 +24,7 @@
           >
             <UiTd label="Lightable type" class="font-bold">
               <UiSelect
+                class="min-w-24"
                 :model-value="lightable.type"
                 @update:model-value="
                   changeType(lightable, $event as lightableType)
@@ -81,6 +82,7 @@
 
                 <UiSelect
                   v-model="lightable.color"
+                  class="min-w-28"
                   :disabled="!lightable.allowEnv"
                   :title="
                     lightable.allowEnv
@@ -112,6 +114,81 @@
                     "
                     @update:model-value="
                       lightable[`offset${axis}`] = Number($event) || 0
+                    "
+                  />
+                </div>
+              </div>
+            </UiTd>
+            <UiTd v-if="isAdvanced" label="Lamp position (X, Y, Z)">
+              <div class="flex gap-1">
+                <div v-for="axis in axes" :key="axis" class="w-16">
+                  <UiInput
+                    :model-value="lightable[`position${axis}`] ?? null"
+                    type="number"
+                    step="0.1"
+                    class="text-sm"
+                    placeholder="auto"
+                    :disabled="!lightable.allowEnv"
+                    :aria-label="`Lamp position ${axis} of ${lightable.type} ${lightable.id}`"
+                    :title="
+                      lightable.allowEnv
+                        ? `Where the lamp is, in metres from the vehicle's centre (${axis}). Empty: the light on the model`
+                        : 'You need to allow env light to set a position'
+                    "
+                    @update:model-value="
+                      lightable[`position${axis}`] =
+                        $event === null ? undefined : Number($event)
+                    "
+                  />
+                </div>
+              </div>
+            </UiTd>
+            <UiTd v-if="isAdvanced" label="Direction">
+              <div class="flex w-36 flex-col gap-1">
+                <UiSelect
+                  v-model="lightable.direction"
+                  class="text-sm"
+                  :disabled="!lightable.allowEnv"
+                  :aria-label="`Direction of ${lightable.type} ${lightable.id}`"
+                  :title="
+                    lightable.allowEnv
+                      ? 'Shines one way instead of all around; rotate turns like a beacon'
+                      : 'You need to allow env light to set a direction'
+                  "
+                >
+                  <option :value="undefined">all around</option>
+                  <option v-for="d in directions" :key="d" :value="d">
+                    {{ d }}
+                  </option>
+                </UiSelect>
+                <div
+                  v-if="lightable.allowEnv && lightable.direction === 'rotate'"
+                  class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-1"
+                >
+                  <UiInput
+                    :model-value="lightable.rotationSpeed ?? null"
+                    type="number"
+                    min="1"
+                    class="text-sm"
+                    placeholder="140"
+                    :aria-label="`Rotation speed of ${lightable.type} ${lightable.id}`"
+                    title="Turns per minute (default 140). Not used with a bone"
+                    @update:model-value="
+                      lightable.rotationSpeed =
+                        $event === null || Number($event) <= 0
+                          ? undefined
+                          : Number($event)
+                    "
+                  />
+                  <UiInput
+                    :model-value="lightable.rotateWith ?? ''"
+                    class="text-sm"
+                    placeholder="bone"
+                    :aria-label="`Rotate with bone of ${lightable.type} ${lightable.id}`"
+                    title="Follows a siren bone the game turns, e.g. siren19. Needs a carcols.meta change, see the docs"
+                    @update:model-value="
+                      lightable.rotateWith =
+                        String($event ?? '').trim() || undefined
                     "
                   />
                 </div>
@@ -152,13 +229,18 @@
 
 <script setup lang="ts">
 import { XMarkIcon } from "@heroicons/vue/24/solid";
-import type { Color, Lightable, lightableType } from "~/types/lights";
+import {
+  directions,
+  type Color,
+  type Lightable,
+  type lightableType,
+} from "~/types/lights";
 import { getLightColorClasses } from "~/utils/uiClasses";
 
 const colors: Color[] = ["blue", "amber", "red", "green", "white"];
 const axes = ["X", "Y", "Z"] as const;
 
-// offsets and IsElsControlled are rarely needed, so only advanced shows them;
+// offsets, positions, directions and IsElsControlled are rarely needed, so only advanced shows them;
 // their values are kept (and exported) in easy mode too
 const isAdvanced = useIsAdvanced();
 const headers = computed(() => [
@@ -166,7 +248,14 @@ const headers = computed(() => [
   "Lightable ID",
   "Allow env light",
   "Color",
-  ...(isAdvanced.value ? ["Env light offset (X, Y, Z)", "ELS controlled"] : []),
+  ...(isAdvanced.value
+    ? [
+        "Env light offset (X, Y, Z)",
+        "Lamp position (X, Y, Z)",
+        "Direction",
+        "ELS controlled",
+      ]
+    : []),
   "",
 ]);
 
