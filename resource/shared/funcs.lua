@@ -35,24 +35,33 @@ function spairs(t, order)
     end
 end
 
-function GetCarHash(car)
-    if not car then return false end
+-- model hash -> VCF name (or false), so the per-frame loops don't hash every VCF name each time
+local vcfNameByModel = {}
 
-    for k, v in pairs(kjxmlData) do
-        if GetEntityModel(car) == GetHashKey(k) and v.extras ~= nil then return k end
+function GetCarHash(car)
+    if not car or not kjxmlData then return false end
+
+    local model = GetEntityModel(car)
+
+    if vcfNameByModel[model] == nil then
+        vcfNameByModel[model] = false
+
+        for k, v in pairs(kjxmlData) do
+            if model == GetHashKey(k) and v.extras ~= nil then vcfNameByModel[model] = k end
+        end
     end
 
-    return false
+    return vcfNameByModel[model]
 end
 
 function AddVehicleToTable(vehicle)
     kjEnabledVehicles[vehicle] = {
-        primary = false,
-        secondary = false,
-        warning = false,
+        stages = {}, -- light stage number -> on
+        beep = {}, -- warning beep loop per stage
+        forced = {}, -- statics a stage turned on -> the player's setting to restore afterwards
         siren = 0,
         sound = nil,
-        highBeamEnabled = true,
+        highBeamSwitch = nil, -- the menu's flashing high beams switch, nil follows the VCF
     }
 end
 
@@ -70,16 +79,6 @@ function CanControlSirens(vehicle)
 
     -- either true or false based on the config value
     return Config.AllowPassengers
-end
-
-function ConvertStageToPattern(stage)
-    local pattern = stage
-
-    -- yeah...
-    if stage == 'secondary' then pattern = 'rearreds'
-    elseif stage == 'warning' then pattern = 'secondary' end
-
-    return pattern
 end
 
 function CanControlELS()
@@ -202,4 +201,33 @@ end
 
 function DoesMiscExist(vehicle, misc)
     return GetNumVehicleMods(vehicle, misc) > 0
+end
+
+--- What a HUD or other resource needs from a parsed VCF (#204): a fresh table, so callers can't change MISS-ELS' data
+--- @param vcf table|nil the parsed VCF (see server/vcf.lua)
+--- @param config table the resource's Config
+--- @return table|nil config nil when there is no VCF
+function VehicleConfigFor(vcf, config)
+    if not vcf then return nil end
+
+    local stages = {}
+    for number, stage in ipairs(vcf.stages) do
+        stages[number] = { number = number, name = stage.name, isEmergency = stage.isEmergency }
+    end
+
+    local sirens = {}
+    for tone = 1, 4 do
+        local siren = vcf.sounds['srnTone' .. tone]
+        if siren and siren.allowUse then sirens[#sirens + 1] = tone end
+    end
+
+    local horn = vcf.sounds.mainHorn
+
+    return {
+        stages = stages,
+        sirens = sirens,
+        horn = horn ~= nil and horn.allowUse == true,
+        allowPassengers = config.AllowPassengers == true,
+        sirenAlwaysAllowed = config.SirenAlwaysAllowed == true,
+    }
 end

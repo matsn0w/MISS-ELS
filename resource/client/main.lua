@@ -42,6 +42,16 @@ if Config.Indicators then
     end)
 end
 
+--- The vehicle's synced ELS state (written by the server, see server/state.lua)
+function ElsStateOf(vehicle)
+    return Entity(vehicle).state.els or {}
+end
+
+--- Ask the server to change the vehicle's ELS state; it validates and syncs it to everyone
+function RequestElsState(vehicle, changes)
+    TriggerServerEvent('MISS-ELS:requestState', VehToNet(vehicle), changes)
+end
+
 local function HandleHorn()
     local ped = PlayerPedId()
     local vehicle = GetVehiclePedIsUsing(ped)
@@ -60,68 +70,49 @@ local function HandleHorn()
 
     -- INPUT_VEH_HORN (E or L3) is pressed
     if IsDisabledControlJustPressed(0, 86) then
-        TriggerServerEvent('kjELS:toggleHorn', true)
+        RequestElsState(vehicle, { horn = true })
     end
 
     -- INPUT_VEH_HORN (E or L3) is released
     if IsDisabledControlJustReleased(0, 86) then
-        TriggerServerEvent('kjELS:toggleHorn', false)
+        RequestElsState(vehicle, { horn = false })
     end
 end
 
-local function ToggleLights(vehicle, stage, toggle)
-    local ELSvehicle = kjEnabledVehicles[vehicle]
-
-    -- turn light stage on or off based on the toggle
-    TriggerEvent('kjELS:toggleLights', vehicle, stage, toggle)
-
-    -- turn siren off when all lights are off
-    if not ELSvehicle.primary and not ELSvehicle.secondary and not ELSvehicle.warning then
-        TriggerServerEvent('kjELS:setSirenState', 0)
-    end
-end
-
-local function HandleLightStage(stage)
+--- @param number integer the light stage (1-10)
+local function HandleLightStage(number)
     local ped = PlayerPedId()
     local vehicle = GetVehiclePedIsUsing(ped)
-
-    if kjEnabledVehicles[vehicle][stage] then
-        -- turn lights off
-        ToggleLights(vehicle, stage, false)
-    else
-        -- turn lights on
-        ToggleLights(vehicle, stage, true)
-
-        if stage == 'primary' and kjxmlData[GetCarHash(vehicle)].sounds.nineMode then
-            -- play 999 sound effect
-            SendNUIMessage({ transactionType = 'playSound', transactionFile = '999mode', transactionVolume = 1.0 })
-        end
-    end
+    -- the server flips the current value, so quick presses don't act on a state that hasn't synced back yet;
+    -- it also ignores stages the vehicle doesn't have and turns the siren off when the last stage goes off
+    RequestElsState(vehicle, { stages = { [number] = 'toggle' } })
 end
 
 local function HandleSiren(siren)
     local ped = PlayerPedId()
     local vehicle = GetVehiclePedIsUsing(ped)
 
-    -- siren only works in the primary light stage
-    if not kjEnabledVehicles[vehicle].primary and not Config.SirenAlwaysAllowed then return end
+    -- the siren needs a light stage with IsEmergency (the server checks this too)
+    local state = ElsStateOf(vehicle)
+    if not Pattern.emergencyOn(kjxmlData[GetCarHash(vehicle)], state.stages or {}) and not Config.SirenAlwaysAllowed then return end
 
-    local currentSiren = kjEnabledVehicles[vehicle].siren
+    local currentSiren = state.siren or 0
     local sirenOn = currentSiren ~= 0
 
     if (not sirenOn) or (sirenOn and siren and siren ~= currentSiren) then
         -- siren only works if it is enabled
-        if siren and not kjxmlData[GetCarHash(vehicle)].sounds['srnTone' .. siren].allowUse then return end
+        local tone = kjxmlData[GetCarHash(vehicle)].sounds['srnTone' .. (siren or 1)]
+        if not tone or not tone.allowUse then return end
 
         -- turn the (next) siren on
-        TriggerServerEvent('kjELS:setSirenState', siren or 1)
+        RequestElsState(vehicle, { siren = siren or 1 })
 
         if Config.HornBlip then
             SoundVehicleHornThisFrame(vehicle)
         end
     elseif sirenOn or not siren then
         -- turn the siren off
-        TriggerServerEvent('kjELS:setSirenState', 0)
+        RequestElsState(vehicle, { siren = 0 })
 
         if Config.HornBlip then
             Wait(100)
@@ -141,7 +132,7 @@ local function NextSiren()
     local vehicle = GetVehiclePedIsUsing(ped)
 
     -- get the next siren
-    local next = kjEnabledVehicles[vehicle].siren + 1
+    local next = (ElsStateOf(vehicle).siren or 0) + 1
 
     -- keep track of the amount of tries, there are a total of 4 sirens
     local max = 4
@@ -168,22 +159,22 @@ local function NextSiren()
     HandleSiren(next)
 end
 
-RegisterCommand('MISS-ELS:toggle-stage-primary', function ()
+-- stages 1-3 keep their 2.x command names, so players' own key bindings keep working
+local STAGE_COMMANDS = { 'primary', 'secondary', 'warning', '4', '5', '6', '7', '8', '9', '10' }
+
+for number, name in ipairs(STAGE_COMMANDS) do
+    RegisterCommand('MISS-ELS:toggle-stage-' .. name, function ()
+        if not CanControlELS() then return end
+
+        HandleLightStage(number)
+    end)
+end
+
+-- synced for everyone, like the switch in the vehicle menu (#174)
+RegisterCommand('MISS-ELS:toggle-highbeams', function ()
     if not CanControlELS() then return end
 
-    HandleLightStage('primary')
-end)
-
-RegisterCommand('MISS-ELS:toggle-stage-secondary', function ()
-    if not CanControlELS() then return end
-
-    HandleLightStage('secondary')
-end)
-
-RegisterCommand('MISS-ELS:toggle-stage-warning', function ()
-    if not CanControlELS() then return end
-
-    HandleLightStage('warning')
+    RequestElsState(GetVehiclePedIsUsing(PlayerPedId()), { highBeam = 'toggle' })
 end)
 
 RegisterCommand('MISS-ELS:toggle-siren', function ()
@@ -280,9 +271,10 @@ AddEventHandler('onClientResourceStart', function(name)
                 -- handle the horn
                 HandleHorn()
 
-                if not IsUsingKeyboard(0) then
+                -- configs without the option keep the 2.x behaviour (on)
+                if Config.ControllerSupport ~= false and not IsUsingKeyboard(0) then
                     -- on controller
-                    if IsDisabledControlJustReleased(1, 85 --[[ DPAD_LEFT ]]) then HandleLightStage('primary')
+                    if IsDisabledControlJustReleased(1, 85 --[[ DPAD_LEFT ]]) then HandleLightStage(1)
                     elseif IsDisabledControlJustReleased(1, 170 --[[ B ]]) then NextSiren()
                     elseif IsDisabledControlJustReleased(1, 173 --[[ DPAD_DOWN ]]) then HandleSiren()
                     end
@@ -293,3 +285,10 @@ AddEventHandler('onClientResourceStart', function(name)
         end
     end)
 end)
+
+-- for HUDs and other resources (#28); changes go through the server's checks like a key press
+-- exports['MISS-ELS']:GetVehicleState(vehicle) and exports['MISS-ELS']:RequestVehicleState(vehicle, { stages = { [1] = 'toggle' } })
+exports('GetVehicleState', function(vehicle) return Entity(vehicle).state.els end)
+exports('RequestVehicleState', RequestElsState)
+-- stage names, allowed siren tones and the rules a UI should follow; nil for vehicles without a VCF (#204)
+exports('GetVehicleConfig', function(vehicle) return VehicleConfigFor(kjxmlData and kjxmlData[GetCarHash(vehicle)], Config) end)

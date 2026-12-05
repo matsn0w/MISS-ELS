@@ -1,8 +1,9 @@
 local function AddHighBeamMenuEntry(vehicle)
-    local checked = kjEnabledVehicles[vehicle].highBeamEnabled
+    local state = ElsStateOf(vehicle)
+    local checked = Pattern.highBeamSwitch(kjxmlData[GetCarHash(vehicle)], state.stages or {}, state.highBeam)
 
     if WarMenu.CheckBox(Config.Translations.VehicleControlMenu.FlashingHighBeam, checked) then
-        kjEnabledVehicles[vehicle].highBeamEnabled = not checked
+        RequestElsState(vehicle, { highBeam = 'toggle' })
     end
 end
 

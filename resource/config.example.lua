@@ -1,7 +1,7 @@
 Config = {}
 
--- If you are using WM Server Sirens, uncomment below
--- See https://github.com/Walsheyy/WMServerSirens
+-- Audio banks for custom sirens, e.g. WM Server Sirens (uncomment below) or one made with SirenSharp
+-- See https://github.com/Walsheyy/WMServerSirens and https://github.com/BJDubb/SirenSharp
 Config.AudioBanks = {
     -- 'DLC_WMSIRENS\\SIRENPACK_ONE',
 }
@@ -15,8 +15,8 @@ Config.AudioBanks = {
 
 -- Change these values to tweak the light reflections around your vehicle
 Config.EnvironmentalLights = {
-    Range = 80.0, -- how far the light reaches
-    Intensity = 1.0, -- how intense the light source is
+    Range = 20.0, -- how far the light reaches (metres)
+    Intensity = 0.25, -- how intense the light source is
 }
 
 -- You can make the flashing high beams brighter. Set to 1.0 for GTA default
@@ -42,8 +42,12 @@ Config.Beeps = false
 -- Only change this if you replace the audio file with your own
 Config.WarningBeepDuration = 2.0
 
--- Enables controller support for controlling the primary light stage and the sirens
--- DPAD_LEFT = toggle primary lights
+-- Who hears the warning beep: 0.0 = only people in the vehicle,
+-- otherwise people outside hear it too, fading out over this many meters
+Config.WarningBeepRange = 0.0
+
+-- Enables controller support for controlling light stage 1 and the sirens
+-- DPAD_LEFT = toggle light stage 1
 -- DPAD_DOWN = toggle siren 1
 -- B = activate next siren
 Config.ControllerSupport = true
