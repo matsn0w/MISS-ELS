@@ -1,6 +1,6 @@
 # Changelog
 
-## v3.0.0 (release candidate)
+## v3.0.0
 
 Requires OneSync. See [Upgrading from 2.x to 3.0](docs/upgrading-to-v3.md).
 
@@ -28,6 +28,8 @@ Requires OneSync. See [Upgrading from 2.x to 3.0](docs/upgrading-to-v3.md).
 
 - New design for v3, with an easy and an advanced mode (#203)
 - Writes `<STAGES>`, or the 2.x format for older servers; imports both
+- Flashes can be reordered by dragging them (#67)
+- Advanced mode edits the reflection settings `Direction`, `PositionX/Y/Z`, `RotateWith` and `RotationSpeed`
 
 ## v2.2.1
 

@@ -3,7 +3,7 @@ game 'gta5'
 
 author 'matsn0w'
 description 'Server-Sided Emergency Lighting System for FiveM.'
-version '3.0.0-rc.2'
+version '3.0.0'
 
 dependencies {
     'baseevents',
